@@ -9,7 +9,7 @@ const ALL_NAVIGATION_ITEMS = [
     label: 'Dashboard',
     subtitle: 'Ringkasan & statistik utama',
     icon: 'layout-panel-left',
-    href: 'index.html',
+    href: 'dashboard',
     permission: 'dashboard:view'
   },
   {
@@ -17,7 +17,7 @@ const ALL_NAVIGATION_ITEMS = [
     label: 'Inventaris Aset',
     subtitle: 'Daftar barang, tambah, edit & hapus',
     icon: 'archive',
-    href: 'aset.html',
+    href: 'aset',
     permission: 'assets:view'
   },
   {
@@ -25,7 +25,7 @@ const ALL_NAVIGATION_ITEMS = [
     label: 'Gedung & Ruangan',
     subtitle: 'Daftar gedung & ruangan kampus',
     icon: 'building-2',
-    href: 'gedung.html',
+    href: 'gedung',
     permission: 'assets:view'
   },
   {
@@ -33,7 +33,7 @@ const ALL_NAVIGATION_ITEMS = [
     label: 'Peminjaman Sarana',
     subtitle: 'Pinjam barang/ruangan, setujui & kembalikan',
     icon: 'calendar-clock',
-    href: 'peminjaman.html',
+    href: 'peminjaman',
     permission: 'loans:view'
   },
   {
@@ -41,7 +41,7 @@ const ALL_NAVIGATION_ITEMS = [
     label: 'Pemeliharaan',
     subtitle: 'Lapor & pantau perbaikan barang rusak',
     icon: 'wrench',
-    href: 'tiket.html',
+    href: 'tiket',
     permission: ['maintenance:view', 'maintenance:report']
   },
   {
@@ -49,7 +49,7 @@ const ALL_NAVIGATION_ITEMS = [
     label: 'Laporan',
     subtitle: 'Rekap riwayat & unduh Excel/CSV',
     icon: 'file-text',
-    href: 'laporan.html',
+    href: 'laporan',
     permission: 'reports:view'
   },
   {
@@ -57,13 +57,13 @@ const ALL_NAVIGATION_ITEMS = [
     label: 'Kelola Akun & ACC',
     subtitle: 'Persetujuan pendaftaran & hak akses',
     icon: 'user-check',
-    href: 'pengguna.html',
+    href: 'pengguna',
     permission: 'users:manage'
   }
 ];
 
 const PAGE_GUIDES = {
-  'index.html': {
+  'dashboard': {
     title: 'Beranda (Dashboard) SIMAS',
     desc: 'Ringkasan seluruh barang kampus, ruangan yang sedang dipakai, dan permohonan peminjaman yang perlu disetujui.',
     terms: 'NUP = Nomor Kode Barang • SLA = Ketepatan Waktu Layanan',
@@ -73,7 +73,7 @@ const PAGE_GUIDES = {
       'Gunakan 6 menu inti di sebelah kiri untuk berpindah halaman dengan mudah.'
     ]
   },
-  'aset.html': {
+  'aset': {
     title: 'Inventaris Aset (Daftar Barang)',
     desc: 'Lihat seluruh barang milik kampus (laptop, proyektor, furnitur, AC), cari lokasinya, atau daftarkan aset baru.',
     terms: 'NUP = Nomor Urut Pendaftaran (Kode Unik Barang) • PIC = Penanggung Jawab Barang',
@@ -83,7 +83,7 @@ const PAGE_GUIDES = {
       'Pada tabel, klik ikon Detail (Mata), Edit (Pensil), atau Hapus (Tempat Sampah) di kolom Aksi.'
     ]
   },
-  'gedung.html': {
+  'gedung': {
     title: 'Gedung & Ruangan Kampus',
     desc: 'Daftar ruangan rapat, aula, dan laboratorium beserta kapasitas kursi, fasilitas, dan status ketersediaannya.',
     terms: 'Okupansi = Persentase penggunaan ruangan • PIC = Penanggung Jawab Ruangan',
@@ -93,7 +93,7 @@ const PAGE_GUIDES = {
       'Klik tombol "+ Tambah Ruangan Baru" di kanan atas untuk menambahkan data ruangan baru.'
     ]
   },
-  'peminjaman.html': {
+  'peminjaman': {
     title: 'Peminjaman & Reservasi Sarana',
     desc: 'Kelola pengajuan peminjaman alat atau ruangan rapat, persetujuan permohonan, serta pencatatan pengembalian barang.',
     terms: 'Overdue / Terlambat = Barang belum dikembalikan melewati batas tanggal pinjam',
@@ -103,7 +103,7 @@ const PAGE_GUIDES = {
       'Di panel sebelah kanan, gunakan tombol "Setujui Peminjaman" atau "Tandai Sudah Dikembalikan".'
     ]
   },
-  'tiket.html': {
+  'tiket': {
     title: 'Pemeliharaan & Tiket Perbaikan',
     desc: 'Laporkan fasilitas kampus yang rusak (seperti AC, proyektor, atau kelistrikan) dan pantau progres perbaikannya.',
     terms: 'Kanban Board = Papan tahapan perbaikan dari Tiket Baru hingga Selesai • Urgent = Prioritas Darurat',
@@ -113,7 +113,7 @@ const PAGE_GUIDES = {
       'Klik kartu tiket atau tombol aksinya untuk membuka panel rincian dan memperbarui status perbaikan.'
     ]
   },
-  'laporan.html': {
+  'laporan': {
     title: 'Pusat Laporan & Riwayat Aktivitas',
     desc: 'Rekapitulasi otomatis seluruh kegiatan peminjaman, pemeliharaan, dan inventaris aset.',
     terms: 'Export CSV = Unduh data tabel agar dapat dibuka di Microsoft Excel',
@@ -483,8 +483,8 @@ function renderNavigation(forcedActiveId = null) {
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   if (!user) return;
 
-  let currentFile = window.location.pathname.substring(window.location.pathname.lastIndexOf('/') + 1) || 'index.html';
-  if (currentFile === '' || currentFile === 'index.html') currentFile = 'index.html';
+  let currentFile = window.location.pathname.substring(window.location.pathname.lastIndexOf('/') + 1) || 'dashboard';
+  if (currentFile === '' || currentFile === 'dashboard') currentFile = 'dashboard';
 
   const allowedItems = ALL_NAVIGATION_ITEMS.filter(item => {
     if (typeof hasPermission === 'function') {
@@ -685,8 +685,8 @@ window.openSimasHelpModal = function(focusFile = null) {
   const existing = document.getElementById('simas-beginner-help-modal');
   if (existing) existing.remove();
 
-  const currentFile = focusFile || window.location.pathname.substring(window.location.pathname.lastIndexOf('/') + 1) || 'index.html';
-  const activeGuide = PAGE_GUIDES[currentFile] || PAGE_GUIDES['index.html'];
+  const currentFile = focusFile || window.location.pathname.substring(window.location.pathname.lastIndexOf('/') + 1) || 'dashboard';
+  const activeGuide = PAGE_GUIDES[currentFile] || PAGE_GUIDES['dashboard'];
 
   const modal = document.createElement('div');
   modal.id = 'simas-beginner-help-modal';
@@ -737,7 +737,7 @@ window.openSimasHelpModal = function(focusFile = null) {
             Alur 6 Menu Inti SIMAS:
           </h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <a href="aset.html" class="p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition flex items-start gap-2.5">
+            <a href="aset" class="p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition flex items-start gap-2.5">
               <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
                 <i data-lucide="archive" class="w-3.5 h-3.5"></i>
               </div>
@@ -747,7 +747,7 @@ window.openSimasHelpModal = function(focusFile = null) {
               </div>
             </a>
 
-            <a href="gedung.html" class="p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition flex items-start gap-2.5">
+            <a href="gedung" class="p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition flex items-start gap-2.5">
               <div class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 flex items-center justify-center shrink-0">
                 <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
               </div>
@@ -757,7 +757,7 @@ window.openSimasHelpModal = function(focusFile = null) {
               </div>
             </a>
 
-            <a href="peminjaman.html" class="p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition flex items-start gap-2.5">
+            <a href="peminjaman" class="p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition flex items-start gap-2.5">
               <div class="w-7 h-7 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center shrink-0">
                 <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
               </div>
@@ -767,7 +767,7 @@ window.openSimasHelpModal = function(focusFile = null) {
               </div>
             </a>
 
-            <a href="tiket.html" class="p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition flex items-start gap-2.5">
+            <a href="tiket" class="p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/30 transition flex items-start gap-2.5">
               <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center shrink-0">
                 <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
               </div>
@@ -818,11 +818,11 @@ window.openSimasNotificationModal = async function() {
         </button>
       </div>
       <div class="divide-y divide-slate-100 text-xs overflow-y-auto">
-        <a href="peminjaman.html" class="block p-3.5 hover:bg-blue-50/50 transition">
+        <a href="peminjaman" class="block p-3.5 hover:bg-blue-50/50 transition">
           <div class="font-bold text-slate-900">Permohonan Peminjaman Menunggu Persetujuan</div>
           <p class="text-slate-600 mt-0.5">Klik untuk membuka halaman Peminjaman Sarana dan memvalidasi pengajuan.</p>
         </a>
-        <a href="tiket.html" class="block p-3.5 hover:bg-blue-50/50 transition">
+        <a href="tiket" class="block p-3.5 hover:bg-blue-50/50 transition">
           <div class="font-bold text-rose-700">Tiket Perbaikan Prioritas Tinggi</div>
           <p class="text-slate-600 mt-0.5">Pantau pengerjaan servis AC, Proyektor, dan Kelistrikan di papan Kanban.</p>
         </a>
@@ -832,7 +832,7 @@ window.openSimasNotificationModal = async function() {
         </div>
       </div>
       <div class="px-4 py-2.5 border-t border-slate-100 bg-white flex items-center justify-between text-xs">
-        <a href="laporan.html" class="font-bold text-blue-700 hover:underline">Buka Semua Log di Laporan &rarr;</a>
+        <a href="laporan" class="font-bold text-blue-700 hover:underline">Buka Semua Log di Laporan &rarr;</a>
         <button type="button" onclick="document.getElementById('simas-notif-modal')?.remove();" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Tutup</button>
       </div>
     </div>
@@ -926,8 +926,8 @@ function updateHeaderAndSidebarUserProfiles(user) {
   };
 
   const rMeta = roleMetaMap[user.role] || roleMetaMap.admin;
-  let currentFile = window.location.pathname.substring(window.location.pathname.lastIndexOf('/') + 1) || 'index.html';
-  if (currentFile === '') currentFile = 'index.html';
+  let currentFile = window.location.pathname.substring(window.location.pathname.lastIndexOf('/') + 1) || 'dashboard';
+  if (currentFile === '') currentFile = 'dashboard';
 
   const roleLabelEls = document.querySelectorAll('#sidebar-role-label, [data-role-label]');
   roleLabelEls.forEach(el => {
@@ -964,7 +964,7 @@ function updateHeaderAndSidebarUserProfiles(user) {
     if (footerBox) {
       footerBox.className = 'p-3.5 border-t border-slate-200/60 space-y-2';
       footerBox.innerHTML = `
-        <button type="button" onclick="if(typeof logout==='function'){logout();}else{localStorage.removeItem('simas_current_user');window.location.href='login.html';}" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+        <button type="button" onclick="if(typeof logout==='function'){logout();}else{localStorage.removeItem('simas_current_user');window.location.href='/logout';}" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer">
           <i data-lucide="log-out" class="w-4 h-4 text-rose-500"></i>
           <span>Keluar dari Sistem</span>
         </button>
@@ -978,20 +978,20 @@ function updateHeaderAndSidebarUserProfiles(user) {
 
   // Update Topbar Left Title & Subtitle to match PDF Pages 1-9
   const pageHeaderMap = {
-    'index.html': { title: rMeta.dashTitle, sub: rMeta.dashSub },
-    'aset.html': {
+    'dashboard': { title: rMeta.dashTitle, sub: rMeta.dashSub },
+    'aset': {
       title: 'Master Inventaris Sarana & Aset Kampus',
       sub: 'Database Aset • Lokasi Ruang • Label QR & Riwayat Perawatan'
     },
-    'gedung.html': {
+    'gedung': {
       title: 'Manajemen Gedung, Fasilitas & Ruangan',
       sub: 'Pemetaan Hierarki Fisik, Kapasitas Okupansi & Ketersediaan Real-Time'
     },
-    'peminjaman.html': {
+    'peminjaman': {
       title: 'Manajemen Peminjaman Sarana & Serah Terima',
       sub: 'Pengajuan Online, Otorisasi Surat Tugas, & Verifikasi Pengembalian'
     },
-    'tiket.html': user.role === 'peminjam'
+    'tiket': user.role === 'peminjam'
       ? {
           title: 'Lapor Kerusakan Sarana & Fasilitas Kampus',
           sub: 'Laporkan Kerusakan Barang atau Ruangan langsung ke Antrean Petugas Sarpras'
@@ -1000,15 +1000,15 @@ function updateHeaderAndSidebarUserProfiles(user) {
           title: 'Papan Kanban Pemeliharaan & Tiket Servis',
           sub: 'Tracking Kerusakan Fasilitas, Penugasan Teknisi & Realisasi Biaya'
         },
-    'laporan.html': {
+    'laporan': {
       title: 'Pusat Laporan, Rekapitulasi & Audit Trail Sarpras',
       sub: 'Kompilasi BAST Transaksi, Utilisasi Ruangan, Serapan Anggaran & Log'
     },
-    'pengguna.html': {
+    'pengguna': {
       title: 'Kelola Akun & ACC Pendaftaran Pengguna',
       sub: 'Otorisasi Khusus Admin Sarpras • Verifikasi Akun Baru & Manajemen Role RBAC'
     },
-    'pengaturan.html': {
+    'pengaturan': {
       title: 'Pengaturan Sistem & Tampilan SIMAS',
       sub: 'Konfigurasi Institusi, Kebijakan Peminjaman, Mode Gelap & Database SQLite'
     }
@@ -1033,7 +1033,7 @@ function updateHeaderAndSidebarUserProfiles(user) {
     }
   }
 
-  const headerRoleDisplay = currentFile === 'index.html' ? rMeta.headerRoleIndex : rMeta.headerRoleOther;
+  const headerRoleDisplay = currentFile === 'dashboard' ? rMeta.headerRoleIndex : rMeta.headerRoleOther;
 
   if (headerEl && pageHeaderMap[currentFile]) {
     headerEl.className = 'h-16 bg-white border-b border-slate-200/80 sticky top-0 z-30 px-6 flex items-center justify-between gap-4';
@@ -1089,7 +1089,7 @@ window.openAccountProfileModal = function() {
 
   const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   if (!currentUser) {
-    window.location.href = 'login.html';
+    window.location.href = '/login';
     return;
   }
 
@@ -1201,7 +1201,7 @@ window.openAccountProfileModal = function() {
         <button type="button" onclick="closeAccountProfileModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer transition">
           Tutup
         </button>
-        <button type="button" onclick="if(typeof logout==='function'){logout();}else{localStorage.removeItem('simas_current_user');window.location.href='login.html';}" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shadow-sm">
+        <button type="button" onclick="if(typeof logout==='function'){logout();}else{localStorage.removeItem('simas_current_user');window.location.href='/logout';}" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shadow-sm">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           <span>Keluar (Logout)</span>
         </button>

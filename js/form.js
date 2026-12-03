@@ -6,16 +6,16 @@
 // ================= 1. DATA MASTER & DEFAULT ASSETS ================= //
 
 const menuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'index.html', active: false },
-  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset.html', active: false },
-  { id: 'form', label: 'Form Input / Edit', icon: 'edit', href: 'form.html', active: true },
-  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung.html', active: false },
-  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman.html', active: false },
-  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean.html', active: false, badge: 4 },
-  { id: 'pemeliharaan', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket.html', active: false },
-  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi.html', active: false },
-  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock.html', active: false },
-  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan.html', active: false },
+  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'dashboard', active: false },
+  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset', active: false },
+  { id: 'form', label: 'Form Input / Edit', icon: 'edit', href: 'form', active: true },
+  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung', active: false },
+  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman', active: false },
+  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean', active: false, badge: 4 },
+  { id: 'pemeliharaan', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket', active: false },
+  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi', active: false },
+  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock', active: false },
+  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan', active: false },
 ];
 
 const defaultAssets = [
@@ -220,6 +220,7 @@ function loadAssetForEdit(kode) {
   document.getElementById('form-serial').value = item.serial || '';
   document.getElementById('form-nama').value = item.nama || '';
   document.getElementById('form-kategori').value = item.kategori || '';
+  document.getElementById('form-jumlah').value = item.jumlah || (Array.isArray(item.units) && item.units.length ? item.units.length : 1);
   document.getElementById('form-spesifikasi').value = item.spesifikasi || '';
   document.getElementById('form-gedung').value = item.gedung || '';
   document.getElementById('form-ruang').value = item.ruang || '';
@@ -236,6 +237,7 @@ function resetFormInputs() {
   document.getElementById('form-serial').value = '';
   document.getElementById('form-nama').value = '';
   document.getElementById('form-kategori').value = '';
+  document.getElementById('form-jumlah').value = 1;
   document.getElementById('form-spesifikasi').value = '';
   document.getElementById('form-gedung').value = '';
   document.getElementById('form-ruang').value = '';
@@ -253,7 +255,7 @@ function resetFormInputs() {
 // ================= 4. JAVASCRIPT VALIDATION ================= //
 
 function clearValidationErrors() {
-  const fields = ['kode', 'serial', 'nama', 'kategori', 'spesifikasi', 'gedung', 'ruang', 'pj'];
+  const fields = ['kode', 'serial', 'nama', 'kategori', 'jumlah', 'spesifikasi', 'gedung', 'ruang', 'pj'];
   fields.forEach(f => {
     const err = document.getElementById(`err-${f}`);
     const input = document.getElementById(`form-${f}`);
@@ -334,6 +336,18 @@ function validateForm() {
     if (!firstInvalid) firstInvalid = document.getElementById('form-kategori');
   }
 
+  // 4b. Validasi Jumlah Unit
+  const jumlah = parseInt(document.getElementById('form-jumlah')?.value, 10);
+  if (!Number.isInteger(jumlah) || jumlah < 1) {
+    showFieldError('jumlah', 'Jumlah unit minimal 1.');
+    isValid = false;
+    if (!firstInvalid) firstInvalid = document.getElementById('form-jumlah');
+  } else if (jumlah > 100) {
+    showFieldError('jumlah', 'Jumlah unit maksimal 100.');
+    isValid = false;
+    if (!firstInvalid) firstInvalid = document.getElementById('form-jumlah');
+  }
+
   // 5. Validasi Spesifikasi
   if (!spesifikasi) {
     showFieldError('spesifikasi', 'Spesifikasi teknis dan rincian wajib diisi.');
@@ -399,6 +413,7 @@ async function handleFormSubmit(e) {
   const kondisi = document.getElementById('form-kondisi').value;
   const status = document.getElementById('form-status').value;
   const pj = document.getElementById('form-pj').value.trim();
+  const jumlah = Math.min(100, Math.max(1, parseInt(document.getElementById('form-jumlah').value, 10) || 1));
 
   let fotoDefault = '../assets/laptop.jpg';
   if (kategori === 'Alat Lab') fotoDefault = '../assets/mikroskop.jpg';
@@ -422,6 +437,7 @@ async function handleFormSubmit(e) {
       kondisi,
       status,
       pj,
+      jumlah,
       nilai: kategori === 'Elektronik' ? 24000000 : kategori === 'Mebel' ? 65000000 : 15000000
     };
     assets.unshift(newAsset);
@@ -432,6 +448,7 @@ async function handleFormSubmit(e) {
         await API.createAsset({
           nama,
           kode,
+          nup: kode,
           serial,
           desc: spesifikasi,
           kategori_nama: kategori,
@@ -441,7 +458,8 @@ async function handleFormSubmit(e) {
           status,
           pic: pj,
           foto: fotoDefault,
-          nilai: newAsset.nilai
+          nilai: newAsset.nilai,
+          jumlah
         });
       } catch (err) {
         console.warn('Backend create error:', err);
@@ -454,7 +472,7 @@ async function handleFormSubmit(e) {
     setTimeout(() => {
       const confirmed = confirm(`Aset ${kode} berhasil ditambahkan ke database!\n\nIngin melihat daftar data di Halaman Tabel Master Aset?`);
       if (confirmed) {
-        window.location.href = 'aset.html';
+        window.location.href = 'aset';
       } else {
         switchFormMode('add');
       }
@@ -476,6 +494,7 @@ async function handleFormSubmit(e) {
         kondisi,
         status,
         pj,
+        jumlah,
       };
       saveStoredAssets(assets);
       showToast(`Data aset ${targetKode} berhasil diperbarui!`, 'success');
@@ -491,7 +510,8 @@ async function handleFormSubmit(e) {
             lokasi: ruang,
             kondisi,
             status,
-            pic: pj
+            pic: pj,
+            jumlah
           });
         } catch (err) {
           console.warn('Backend update error:', err);
@@ -501,7 +521,7 @@ async function handleFormSubmit(e) {
       setTimeout(() => {
         const confirmed = confirm(`Pembaruan aset ${targetKode} berhasil!\n\nIngin melihat perubahan di Halaman Tabel Master Aset?`);
         if (confirmed) {
-          window.location.href = 'aset.html';
+          window.location.href = 'aset';
         }
       }, 300);
     }

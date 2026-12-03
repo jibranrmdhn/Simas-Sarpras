@@ -6,15 +6,15 @@
 // ================= 1. DATA ARRAYS ================= //
 
 const menuItems = [
-  { label: 'Dashboard', icon: 'layout-panel-left', href: 'index.html', active: false },
-  { label: 'Manajemen Aset', icon: 'archive', href: 'aset.html', active: true },
-  { label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung.html', active: false },
-  { label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman.html', active: false },
-  { label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean.html', active: false, badge: 4 },
-  { label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket.html', active: false },
-  { label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi.html', active: false },
-  { label: 'Stock Opname', icon: 'scan-barcode', href: 'stock.html', active: false },
-  { label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan.html', active: false },
+  { label: 'Dashboard', icon: 'layout-panel-left', href: 'dashboard', active: false },
+  { label: 'Manajemen Aset', icon: 'archive', href: 'aset', active: true },
+  { label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung', active: false },
+  { label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman', active: false },
+  { label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean', active: false, badge: 4 },
+  { label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket', active: false },
+  { label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi', active: false },
+  { label: 'Stock Opname', icon: 'scan-barcode', href: 'stock', active: false },
+  { label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan', active: false },
 ];
 
 const assetStats = [
@@ -350,7 +350,7 @@ function renderTable(list) {
             </button>
           ` : ''}
           ${(typeof hasRole === 'function' && hasRole('peminjam') && a.status === 'Tersedia') ? `
-            <a href="peminjaman.html?kode=${encodeURIComponent(a.kode)}" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-[11px] font-bold flex items-center gap-1 transition" title="Ajukan Peminjaman">
+            <a href="peminjaman?kode=${encodeURIComponent(a.kode)}" class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 text-[11px] font-bold flex items-center gap-1 transition" title="Ajukan Peminjaman">
               <i data-lucide="handshake" class="w-3 h-3"></i>
               <span>Pinjam</span>
             </a>
@@ -396,7 +396,7 @@ function renderGrid(list) {
             </button>
           ` : ''}
           ${(typeof hasRole === 'function' && hasRole('peminjam') && a.status === 'Tersedia') ? `
-            <a href="peminjaman.html?kode=${encodeURIComponent(a.kode)}" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold hover:bg-blue-100">
+            <a href="peminjaman?kode=${encodeURIComponent(a.kode)}" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold hover:bg-blue-100">
               Pinjam
             </a>
           ` : ''}
@@ -497,6 +497,7 @@ function openAddModal() {
   document.getElementById('form-serial').value = '';
   document.getElementById('form-nama').value = '';
   document.getElementById('form-kategori').value = '';
+  document.getElementById('form-jumlah').value = 1;
   document.getElementById('form-spesifikasi').value = '';
   document.getElementById('form-gedung').value = '';
   document.getElementById('form-ruang').value = '';
@@ -507,7 +508,7 @@ function openAddModal() {
   clearValidationErrors();
 
   const standaloneLink = document.getElementById('link-open-standalone-form');
-  if (standaloneLink) standaloneLink.href = 'form.html?mode=add';
+  if (standaloneLink) standaloneLink.href = 'form?mode=add';
 
   const modal = document.getElementById('modal-asset-form');
   modal.classList.remove('hidden');
@@ -535,7 +536,9 @@ function openEditModal(kode) {
         ruang: pdfItem.location || '-',
         kondisi: pdfItem.status === 'Rusak Berat' ? 'Rusak Ringan' : 'Baik',
         status: pdfItem.status === 'Sedang Dipinjam' ? 'Dipinjam' : (pdfItem.status === 'Dalam Perbaikan' ? 'Perawatan' : 'Tersedia'),
-        pj: pdfItem.pic || 'Petugas Sarpras'
+        pj: pdfItem.pic || 'Petugas Sarpras',
+        jumlah: pdfItem.jumlah || 1,
+        units: Array.isArray(pdfItem.units) ? pdfItem.units : []
       };
     }
   }
@@ -572,6 +575,7 @@ function openEditModal(kode) {
   document.getElementById('form-serial').value = item.serial || item.kode;
   document.getElementById('form-nama').value = item.nama;
   setSelectSafely('form-kategori', item.kategori);
+  document.getElementById('form-jumlah').value = item.jumlah || (Array.isArray(item.units) && item.units.length ? item.units.length : 1);
   document.getElementById('form-spesifikasi').value = item.spesifikasi || '-';
   setSelectSafely('form-gedung', item.gedung);
   document.getElementById('form-ruang').value = item.ruang || '-';
@@ -582,7 +586,7 @@ function openEditModal(kode) {
   clearValidationErrors();
 
   const standaloneLink = document.getElementById('link-open-standalone-form');
-  if (standaloneLink) standaloneLink.href = `form.html?mode=edit&kode=${encodeURIComponent(item.kode)}`;
+  if (standaloneLink) standaloneLink.href = `form?mode=edit&kode=${encodeURIComponent(item.kode)}`;
 
   const modal = document.getElementById('modal-asset-form');
   modal.classList.remove('hidden');
@@ -601,7 +605,7 @@ function closeAssetModal() {
 
 // Bersihkan pesan error validasi
 function clearValidationErrors() {
-  const errFields = ['kode', 'serial', 'nama', 'kategori', 'spesifikasi', 'gedung', 'ruang', 'pj'];
+  const errFields = ['kode', 'serial', 'nama', 'kategori', 'jumlah', 'spesifikasi', 'gedung', 'ruang', 'pj'];
   errFields.forEach(f => {
     const el = document.getElementById(`err-${f}`);
     const input = document.getElementById(`form-${f}`);
@@ -683,6 +687,18 @@ function validateAssetForm() {
     if (!firstInvalidInput) firstInvalidInput = document.getElementById('form-kategori');
   }
 
+  // Validasi Jumlah Unit
+  const jumlah = parseInt(document.getElementById('form-jumlah')?.value, 10);
+  if (!Number.isInteger(jumlah) || jumlah < 1) {
+    showFieldError('jumlah', 'Jumlah unit minimal 1.');
+    isValid = false;
+    if (!firstInvalidInput) firstInvalidInput = document.getElementById('form-jumlah');
+  } else if (jumlah > 100) {
+    showFieldError('jumlah', 'Jumlah unit maksimal 100.');
+    isValid = false;
+    if (!firstInvalidInput) firstInvalidInput = document.getElementById('form-jumlah');
+  }
+
   // Validasi Spesifikasi
   if (!spesifikasi) {
     showFieldError('spesifikasi', 'Spesifikasi teknis wajib diisi.');
@@ -742,6 +758,7 @@ function handleAssetFormSubmit(e) {
   const kondisi = document.getElementById('form-kondisi').value;
   const status = document.getElementById('form-status').value;
   const pj = document.getElementById('form-pj').value.trim();
+  const jumlah = Math.min(100, Math.max(1, parseInt(document.getElementById('form-jumlah').value, 10) || 1));
 
   // Foto aset berdasarkan kategori
   let fotoDefault = '../assets/laptop.jpg';
@@ -764,6 +781,7 @@ function handleAssetFormSubmit(e) {
       kondisi,
       status,
       pj,
+      jumlah,
       nilai: kategori === 'Elektronik' ? 24000000 : kategori === 'Mebel' ? 65000000 : 15000000
     };
     assets.unshift(newAsset);
@@ -778,6 +796,7 @@ function handleAssetFormSubmit(e) {
       API.createAsset({
         nama,
         kode,
+        nup: kode,
         serial,
         desc: spesifikasi,
         kategori_nama: kategori,
@@ -787,7 +806,8 @@ function handleAssetFormSubmit(e) {
         status,
         pic: pj,
         foto: fotoDefault,
-        nilai: newAsset.nilai
+        nilai: newAsset.nilai,
+        jumlah
       }).then(apiRes => {
         if (apiRes && apiRes.success) {
           loadAssetsFromBackend().then(() => renderPdfAssetView());
@@ -809,7 +829,8 @@ function handleAssetFormSubmit(e) {
         ruang,
         kondisi,
         status,
-        pj
+        pj,
+        jumlah
       };
       saveStoredAssets(assets);
     } else {
@@ -849,7 +870,8 @@ function handleAssetFormSubmit(e) {
         lokasi: ruang,
         kondisi,
         status,
-        pic: pj
+        pic: pj,
+        jumlah
       }).then(apiRes => {
         if (apiRes && apiRes.success) {
           loadAssetsFromBackend().then(() => renderPdfAssetView());
@@ -949,6 +971,8 @@ async function loadAssetsFromBackend() {
         kondisi: a.kondisi || 'Baik',
         status: a.status || 'Tersedia',
         pj: a.pic || 'Petugas Sarpras',
+        jumlah: a.jumlah || (Array.isArray(a.units) && a.units.length ? a.units.length : 1),
+        units: Array.isArray(a.units) ? a.units : [],
         nilai: a.nilai || (a.kategori_nama === 'Elektronik' ? 24000000 : a.kategori_nama === 'Mebel' ? 65000000 : 15000000)
       }));
 
@@ -1272,7 +1296,7 @@ function applyRbacToAssetPage() {
     const btnAdd1 = document.getElementById('btn-tambah-aksi');
     const btnAdd2 = document.getElementById('btn-tambah-aset');
     const btnImport = document.getElementById('btn-import');
-    const linkForm = document.querySelector('a[href="form.html"]');
+    const linkForm = document.querySelector('a[href="form"]');
     if (btnAdd1) btnAdd1.style.display = 'none';
     if (btnAdd2) btnAdd2.style.display = 'none';
     if (btnImport) btnImport.style.display = 'none';
@@ -1438,12 +1462,13 @@ function getMergedPdfAssets() {
     }
 
     const hargaFmt = a.nilai ? `Rp ${Number(a.nilai).toLocaleString('id-ID')}` : 'Rp 15.000.000';
+    const jumlah = a.jumlah || (Array.isArray(a.units) && a.units.length ? a.units.length : 1);
     merged.push({
       dbId: a.id || null,
       code,
       nup: a.nup || code,
       name: a.nama || 'Aset Sarpras',
-      spec: a.spesifikasi || 'Unit Terverifikasi Inventaris SIMAS',
+      spec: `${a.spesifikasi || 'Unit Terverifikasi Inventaris SIMAS'}${jumlah > 1 ? ` • ${jumlah} unit` : ''}`,
       location: a.ruang || 'Ruang Sarpras',
       gedung: a.gedung || 'Gedung Utama',
       category: mapAssetCategoryLabel(a.kategori),
@@ -1454,6 +1479,8 @@ function getMergedPdfAssets() {
       lokasiFisik: `${a.ruang || '-'} (${a.gedung || '-'})`,
       pic: a.pj || 'Petugas Sarpras',
       garansi: 'Aktif s/d Des 2026',
+      jumlah,
+      units: Array.isArray(a.units) ? a.units : [],
       editId: a.id || code
     });
   });
@@ -1667,6 +1694,8 @@ function renderPdfAssetView(preserveFocus = false) {
               <div>• Garansi Resmi: ${selectedAsset.garansi}</div>
             </div>
 
+            ${renderAssetUnitSection(selectedAsset)}
+
             <div class="space-y-2.5">
               <div class="${canEdit ? 'grid grid-cols-2 gap-2.5' : (isPeminjam && selectedAsset.status === 'Kondisi Baik' ? 'grid grid-cols-2 gap-2.5' : '')}">
                 <button type="button" onclick="openQrModal('${selectedAsset.code}')" class="${!canEdit && !(isPeminjam && selectedAsset.status === 'Kondisi Baik') ? 'w-full' : ''} py-2.5 px-3 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold transition text-center cursor-pointer">
@@ -1677,13 +1706,13 @@ function renderPdfAssetView(preserveFocus = false) {
                     Edit Data Aset
                   </button>
                 ` : (isPeminjam && selectedAsset.status === 'Kondisi Baik' ? `
-                  <a href="peminjaman.html?kode=${encodeURIComponent(selectedAsset.code)}&nama=${encodeURIComponent(selectedAsset.name)}&lokasi=${encodeURIComponent((selectedAsset.location || '') + (selectedAsset.gedung ? ' - ' + selectedAsset.gedung : ''))}" class="py-2.5 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] text-xs font-bold transition text-center cursor-pointer">
+                  <a href="peminjaman?kode=${encodeURIComponent(selectedAsset.code)}&nama=${encodeURIComponent(selectedAsset.name)}&lokasi=${encodeURIComponent((selectedAsset.location || '') + (selectedAsset.gedung ? ' - ' + selectedAsset.gedung : ''))}" class="py-2.5 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#1D4ED8] text-xs font-bold transition text-center cursor-pointer">
                     Ajukan Pinjam
                   </a>
                 ` : '')}
               </div>
               ${(typeof hasPermission === 'function' ? hasPermission('maintenance:report') : (isPeminjam || canEdit)) && selectedAsset.code !== '-' ? `
-                <a href="tiket.html?lapor=1&asset_kode=${encodeURIComponent(selectedAsset.nup || selectedAsset.code)}&asset_nama=${encodeURIComponent(selectedAsset.name || '')}&asset_lokasi=${encodeURIComponent(selectedAsset.location || '')}&asset_gedung=${encodeURIComponent(selectedAsset.gedung || '')}" class="w-full py-2 px-3 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition text-center flex items-center justify-center gap-1.5">
+                <a href="tiket?lapor=1&asset_kode=${encodeURIComponent(selectedAsset.nup || selectedAsset.code)}&asset_nama=${encodeURIComponent(selectedAsset.name || '')}&asset_lokasi=${encodeURIComponent(selectedAsset.location || '')}&asset_gedung=${encodeURIComponent(selectedAsset.gedung || '')}" class="w-full py-2 px-3 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition text-center flex items-center justify-center gap-1.5">
                   <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
                   <span>Laporkan Kerusakan Unit Ini</span>
                 </a>
@@ -1750,6 +1779,54 @@ function getAssetDamageHistory(selectedAsset) {
     }
     return false;
   });
+}
+
+function renderAssetUnitSection(selectedAsset) {
+  const units = Array.isArray(selectedAsset.units) ? selectedAsset.units : [];
+  if (units.length === 0) return '';
+
+  const available = units.filter(u => u.status === 'Tersedia').length;
+  const statusStyle = (status) => {
+    const st = String(status || '').toLowerCase();
+    if (st === 'dipinjam') return 'bg-blue-100 text-blue-800';
+    if (st === 'perawatan') return 'bg-amber-100 text-amber-900';
+    return 'bg-emerald-100 text-emerald-900';
+  };
+
+  return `
+    <div class="mt-5 pt-4 border-t border-slate-200/80">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="boxes" class="w-3.5 h-3.5 text-[#1D4ED8]"></i>
+          <h4 class="text-xs font-extrabold text-slate-900">Daftar Unit (${units.length})</h4>
+        </div>
+        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${available > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800'}">
+          ${available} tersedia
+        </span>
+      </div>
+      <div class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+        ${units.map(u => {
+          const unitNo = String(u.unit_no ?? '').padStart(2, '0');
+          const status = u.status || 'Tersedia';
+          const loanInfo = status === 'Dipinjam' && u.loan_kode
+            ? `${u.loan_kode} • ${u.loan_peminjam || 'Peminjam'}`
+            : (status === 'Perawatan' ? 'Sedang dalam perbaikan' : 'Siap dipinjam');
+          return `
+            <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200/90 bg-slate-50 px-2.5 py-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-extrabold text-slate-900">Unit ${unitNo}</span>
+                  <span class="text-[10px] font-mono text-slate-400 truncate">${escapeAssetHistHtml(u.unit_kode || '-')}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5 truncate">${escapeAssetHistHtml(loanInfo)}</div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-md text-[10px] font-bold ${statusStyle(status)}">${escapeAssetHistHtml(status)}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
 }
 
 function renderAssetDamageHistorySection(selectedAsset) {

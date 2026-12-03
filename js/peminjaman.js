@@ -6,15 +6,15 @@
 // ===================== 1. DATA MASTER =====================
 
 const navMenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'index.html', active: false },
-  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset.html', active: false },
-  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung.html', active: false },
-  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman.html', active: true },
-  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean.html', active: false, badge: 4 },
-  { id: 'pemeliharaan', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket.html', active: false },
-  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi.html', active: false },
-  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock.html', active: false },
-  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan.html', active: false },
+  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'dashboard', active: false },
+  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset', active: false },
+  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung', active: false },
+  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman', active: true },
+  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean', active: false, badge: 4 },
+  { id: 'pemeliharaan', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket', active: false },
+  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi', active: false },
+  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock', active: false },
+  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan', active: false },
 ];
 
 let loansData = [];
@@ -28,20 +28,77 @@ let currentStatusFilter = 'all';
 let activeQuickFilter = null;
 let currentScheduleFilter = { start: '', end: '', label: 'Semua Jadwal (Aktif)' };
 let inventoryAssetsList = [];
+let inventoryAssetUnits = {};
 let currentLoanPage = 1;
 let currentLoanRowsPerPage = 5;
 
+// ===================== 1b. IDENTITAS PEMINJAM =====================
+
+// Normalisasi nama agar riwayat tetap cocok meski ada gelar, kurung, atau tanda baca.
+function normalizePersonName(value) {
+  return String(value || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+// Cek apakah sebuah pinjaman milik akun yang sedang login.
+// Nama/NIP menjadi acuan utama karena data lama belum menyimpan user_id dengan benar;
+// user_id hanya dipakai sebagai cadangan bila nama peminjam kosong.
+function isLoanOwnedByUser(loan, user) {
+  if (!loan || !user) return false;
+
+  const loanName = normalizePersonName(loan.name || loan.peminjam_nama || loan.requesterName);
+  const loanNip = String(loan.nip || loan.peminjam_nip || '').trim();
+  const userNip = String(user.nip || '').trim();
+
+  if (loanNip && userNip && loanNip === userNip) return true;
+
+  if (loanName) {
+    const names = [user.nama, user.name, user.username]
+      .map(normalizePersonName)
+      .filter(n => n.length >= 3);
+
+    const nameMatch = names.some(name => {
+      if (loanName === name) return true;
+      if (name.length < 4) return false;
+      return loanName.includes(name) || name.includes(loanName);
+    });
+    if (nameMatch) return true;
+  }
+
+  const loanUserId = loan.userId !== undefined ? loan.userId : loan.user_id;
+  const userId = user.id !== undefined ? user.id : user.user_id;
+  if (!loanName && loanUserId !== null && loanUserId !== undefined && String(loanUserId) !== '' &&
+      userId !== null && userId !== undefined && String(loanUserId) === String(userId)) {
+    return true;
+  }
+
+  return false;
+}
+
+// Role peminjam hanya boleh melihat riwayat miliknya sendiri.
+// Admin, petugas, dan pimpinan tetap melihat seluruh riwayat.
+function getVisibleLoansForCurrentUser(list) {
+  const items = Array.isArray(list) ? list : [];
+  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!user || user.role !== 'peminjam') return items;
+  return items.filter(item => isLoanOwnedByUser(item, user));
+}
+
 function updateLoanKpiAndBadges() {
-  const total = loansData.length;
-  const activeCount = loansData.filter(l => {
+  const visibleLoans = getVisibleLoansForCurrentUser(loansData);
+  const total = visibleLoans.length;
+  const activeCount = visibleLoans.filter(l => {
     const s = (l.status || '').toLowerCase();
     return s === 'disetujui' || s === 'aktif' || s === 'sedang dipinjam' || s === 'terlambat';
   }).length;
-  const pendingCount = loansData.filter(l => {
+  const pendingCount = visibleLoans.filter(l => {
     const s = (l.status || '').toLowerCase();
     return s === 'diajukan' || s.includes('menunggu');
   }).length;
-  const overdueCount = loansData.filter(l => {
+  const overdueCount = visibleLoans.filter(l => {
     const s = (l.status || '').toLowerCase();
     return s === 'terlambat' || l.isOverdue;
   }).length;
@@ -167,7 +224,13 @@ function parseScheduleDate(item) {
 }
 
 function getFilteredLoans() {
+  const viewer = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  const ownOnly = !!(viewer && viewer.role === 'peminjam');
+
   return loansData.filter(item => {
+    // Role peminjam tidak pernah melihat riwayat akun lain, termasuk pada tab "Semua".
+    if (ownOnly && !isLoanOwnedByUser(item, viewer)) return false;
+
     const statusNorm = (item.status || '').toLowerCase().trim();
     const isPending = statusNorm === 'diajukan' || statusNorm === 'menunggu approval' || statusNorm.includes('menunggu');
     const isActive = statusNorm === 'disetujui' || statusNorm === 'aktif' || statusNorm === 'sedang dipinjam';
@@ -178,13 +241,7 @@ function getFilteredLoans() {
     if (currentTabFilter === 'antrean' && !isPending) return false;
     if (currentTabFilter === 'kalender' && !isActive && !isPending) return false;
     if (currentTabFilter === 'pinjaman_saya') {
-      const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-      const userName = user && (user.nama || user.name) ? (user.nama || user.name).toLowerCase() : '';
-      const reqName = (item.requesterName || '').toLowerCase();
-      const firstWord = userName.replace(/^(dr\.|prof\.|ir\.|\s)+/gi, '').split(' ')[0];
-      if (firstWord && !reqName.includes(firstWord)) {
-        if (!reqName.includes('wahyu') && !reqName.includes('ahmad') && !reqName.includes('bambang')) return false;
-      }
+      if (!viewer || !isLoanOwnedByUser(item, viewer)) return false;
     }
 
     // Search input
@@ -902,14 +959,27 @@ async function populateAssetDropdown(preselectKode = null, preselectNama = null,
     try {
       const res = await API.getAssets();
       if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
-        assets = res.data.map(a => ({
-          id: a.id,
-          kode: a.kode || a.nup,
-          nama: a.nama,
-          kategori: a.kategori_nama || 'Elektronik',
-          lokasi: a.lokasi ? `${a.gedung || ''} - ${a.lokasi}` : (a.gedung || 'Gedung Pusat'),
-          status: a.status || 'Tersedia'
-        }));
+        assets = res.data.map(a => {
+          const units = Array.isArray(a.units) ? a.units : [];
+          const availableUnits = units.filter(u => u.status === 'Tersedia').length;
+          let effectiveStatus = a.status || 'Tersedia';
+          if (units.length > 0) {
+            effectiveStatus = availableUnits > 0
+              ? 'Tersedia'
+              : (units.every(u => u.status === 'Perawatan') ? 'Perawatan' : 'Dipinjam');
+          }
+          return {
+            id: a.id,
+            kode: a.kode || a.nup,
+            nama: a.nama,
+            kategori: a.kategori_nama || 'Elektronik',
+            lokasi: a.lokasi ? `${a.gedung || ''} - ${a.lokasi}` : (a.gedung || 'Gedung Pusat'),
+            status: effectiveStatus,
+            jumlah: a.jumlah || units.length || 1,
+            units,
+            availableUnits
+          };
+        });
       }
     } catch (e) {
       console.warn('Backend getAssets error:', e);
@@ -947,6 +1017,12 @@ async function populateAssetDropdown(preselectKode = null, preselectNama = null,
   }
 
   inventoryAssetsList = assets;
+  inventoryAssetUnits = {};
+  assets.forEach(a => {
+    if (a && a.id !== null && a.id !== undefined) {
+      inventoryAssetUnits[String(a.id)] = Array.isArray(a.units) ? a.units : [];
+    }
+  });
 
   const campusRooms = [
     { kode: 'FAC-RNG-004', nama: 'Auditorium Sasana Graha (Lt. 4)', kategori: 'Ruangan', lokasi: 'Gedung Rektorat Lt. 4', status: 'Tersedia', kapasitas: '350 Orang' },
@@ -971,8 +1047,14 @@ async function populateAssetDropdown(preselectKode = null, preselectNama = null,
   html += '<optgroup label="Peralatan &amp; Aset Inventaris Terdaftar">';
   assets.forEach(a => {
     const isAvail = a.status === 'Tersedia';
-    const statusTag = isAvail ? 'Tersedia' : a.status;
-    html += `<option value="${escapeHtmlAttr(a.nama)}" data-id="${a.id || ''}" data-kode="${escapeHtmlAttr(a.kode)}" data-kategori="elektronik" data-status="${escapeHtmlAttr(a.status)}" data-lokasi="${escapeHtmlAttr(a.lokasi)}">${isAvail ? '✓' : '•'} [${escapeHtmlAttr(statusTag)}] ${escapeHtmlAttr(a.nama)} (${escapeHtmlAttr(a.kode)})</option>`;
+    const unitCount = Array.isArray(a.units) ? a.units.length : 0;
+    const availableUnits = typeof a.availableUnits === 'number'
+      ? a.availableUnits
+      : (unitCount > 0 ? a.units.filter(u => u.status === 'Tersedia').length : 0);
+    const statusTag = isAvail
+      ? (unitCount > 1 ? `Tersedia ${availableUnits}/${unitCount} unit` : 'Tersedia')
+      : a.status;
+    html += `<option value="${escapeHtmlAttr(a.nama)}" data-id="${a.id || ''}" data-kode="${escapeHtmlAttr(a.kode)}" data-kategori="elektronik" data-status="${escapeHtmlAttr(a.status)}" data-lokasi="${escapeHtmlAttr(a.lokasi)}" data-unit-count="${unitCount}" data-unit-available="${availableUnits}">${isAvail ? '✓' : '•'} [${escapeHtmlAttr(statusTag)}] ${escapeHtmlAttr(a.nama)} (${escapeHtmlAttr(a.kode)})</option>`;
   });
   html += '</optgroup>';
 
@@ -1043,6 +1125,8 @@ function handleAssetSelectChange() {
   const opt = select.options[select.selectedIndex];
   if (!opt || !opt.value) {
     infoBox.classList.add('hidden');
+    const unitWrap = document.getElementById('form-sarpras-unit-wrap');
+    if (unitWrap) unitWrap.classList.add('hidden');
     return;
   }
 
@@ -1050,15 +1134,82 @@ function handleAssetSelectChange() {
   const lokasi = opt.dataset.lokasi || '-';
   const status = opt.dataset.status || 'Tersedia';
   const isAvail = status === 'Tersedia';
+  const unitCount = parseInt(opt.dataset.unitCount || '0', 10) || 0;
+  const availableUnits = parseInt(opt.dataset.unitAvailable || '0', 10) || 0;
 
-  descEl.textContent = `Kode: ${kode} • Lokasi: ${lokasi}`;
+  descEl.textContent = unitCount > 0
+    ? `Kode: ${kode} • Lokasi: ${lokasi} • ${availableUnits}/${unitCount} unit tersedia`
+    : `Kode: ${kode} • Lokasi: ${lokasi}`;
   badgeEl.textContent = status;
   badgeEl.className = isAvail
     ? 'px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800'
     : 'px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800';
 
+  renderAssetUnitOptions(opt);
   infoBox.classList.remove('hidden');
   if (window.lucide) window.lucide.createIcons();
+}
+
+// Tampilkan daftar unit bernomor untuk aset yang dipilih.
+function renderAssetUnitOptions(selectedOpt) {
+  const wrap = document.getElementById('form-sarpras-unit-wrap');
+  const select = document.getElementById('form-sarpras-unit');
+  const hint = document.getElementById('form-sarpras-unit-hint');
+  if (!wrap || !select || !hint || !selectedOpt) return;
+
+  select.innerHTML = '';
+  const isRoom = (selectedOpt.dataset.kategori || '') === 'ruangan';
+  const assetId = selectedOpt.dataset.id || '';
+  const units = !isRoom && assetId ? (inventoryAssetUnits[assetId] || []) : [];
+
+  if (isRoom || units.length === 0) {
+    wrap.classList.add('hidden');
+    select.value = '';
+    return;
+  }
+
+  const available = units.filter(u => u.status === 'Tersedia');
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  placeholder.textContent = available.length > 0
+    ? '-- Pilih unit barang yang akan dipinjam --'
+    : '-- Semua unit sedang dipinjam / perawatan --';
+  select.appendChild(placeholder);
+
+  units.forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = String(u.id);
+    opt.dataset.id = String(u.id);
+    opt.dataset.no = String(u.unit_no);
+    opt.dataset.kode = u.unit_kode || '';
+    opt.dataset.status = u.status || 'Tersedia';
+
+    const unitNo = String(u.unit_no ?? '').padStart(2, '0');
+    let label = `Unit ${unitNo} • ${u.unit_kode || '-'}`;
+    if (u.status === 'Tersedia') {
+      label += ' — Tersedia';
+    } else if (u.status === 'Perawatan') {
+      label += ' — Dalam Perawatan';
+    } else {
+      label += ` — Dipinjam${u.loan_peminjam ? ` oleh ${u.loan_peminjam}` : ''}`;
+    }
+    opt.textContent = label;
+    if (u.status !== 'Tersedia') opt.disabled = true;
+    select.appendChild(opt);
+  });
+
+  wrap.classList.remove('hidden');
+  if (available.length > 0) {
+    select.value = String(available[0].id);
+  }
+  hint.textContent = available.length > 0
+    ? `${available.length} dari ${units.length} unit tersedia. Unit yang sudah dipinjam tidak dapat dipilih.`
+    : `Semua ${units.length} unit sedang dipinjam atau dalam perawatan. Pilih barang lain atau tunggu unit dikembalikan.`;
+  hint.className = available.length > 0
+    ? 'text-[10px] text-slate-500 mt-1'
+    : 'text-[10px] text-rose-600 font-semibold mt-1';
 }
 
 // 7.4 Form Pengajuan Peminjaman Modal
@@ -1072,7 +1223,14 @@ async function openModalAjukan(preselectKode = null, preselectNama = null, prese
     if (user) {
       const inputPemohon = document.getElementById('form-pemohon');
       const inputUnit = document.getElementById('form-unit');
-      if (inputPemohon && !inputPemohon.value) inputPemohon.value = user.nama || user.name || '';
+      if (inputPemohon) {
+        if (!inputPemohon.value) inputPemohon.value = user.nama || user.name || '';
+        // Peminjam mengajukan untuk dirinya sendiri agar riwayat tetap menempel ke akunnya.
+        const lockIdentity = user.role === 'peminjam' && !!(user.nama || user.name);
+        inputPemohon.readOnly = lockIdentity;
+        inputPemohon.classList.toggle('bg-slate-100', lockIdentity);
+        inputPemohon.classList.toggle('cursor-not-allowed', lockIdentity);
+      }
       if (inputUnit && !inputUnit.value) inputUnit.value = user.unit || user.unit_kerja || user.divisi || user.jabatan || '';
     }
 
@@ -1093,6 +1251,7 @@ async function openModalAjukan(preselectKode = null, preselectNama = null, prese
     if (jamSelesaiInput && !jamSelesaiInput.value) jamSelesaiInput.value = '17:00';
 
     await populateAssetDropdown(preselectKode, preselectNama, preselectLokasi);
+    handleAssetSelectChange();
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -1120,6 +1279,7 @@ async function handleFormSubmit(e) {
     if (!requirePermission('loans:create', 'Mengajukan Peminjaman Sarana')) return;
   }
 
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   const pemohon = document.getElementById('form-pemohon').value.trim();
   const unit = document.getElementById('form-unit').value.trim();
   const sarprasSelect = document.getElementById('form-sarpras');
@@ -1135,6 +1295,28 @@ async function handleFormSubmit(e) {
   const assetCode = selectedOpt.dataset.kode || `AST-${String(Math.floor(Math.random() * 800) + 100)}`;
   const assetCategory = selectedOpt.dataset.kategori || 'elektronik';
   const assetStatus = selectedOpt.dataset.status || 'Tersedia';
+
+  // Ambil unit bernomor yang dipilih (khusus aset, bukan ruangan).
+  const unitWrap = document.getElementById('form-sarpras-unit-wrap');
+  const unitSelect = document.getElementById('form-sarpras-unit');
+  let unitId = null;
+  let unitNo = null;
+  let unitKode = null;
+  const hasUnitPicker = !!(unitWrap && !unitWrap.classList.contains('hidden'));
+
+  if (hasUnitPicker) {
+    const unitOpt = unitSelect && unitSelect.selectedIndex >= 0 ? unitSelect.options[unitSelect.selectedIndex] : null;
+    if (!unitOpt || !unitOpt.value) {
+      showToast(`Semua unit ${sarpras} sedang dipinjam atau dalam perawatan. Silakan pilih barang lain.`, 'error');
+      return;
+    }
+    unitId = unitOpt.dataset.id ? parseInt(unitOpt.dataset.id) : null;
+    unitNo = unitOpt.dataset.no ? parseInt(unitOpt.dataset.no) : null;
+    unitKode = unitOpt.dataset.kode || '';
+  } else if (assetId && assetCategory !== 'ruangan' && assetStatus !== 'Tersedia') {
+    showToast(`Aset ${sarpras} sedang ${assetStatus.toLowerCase()}. Silakan pilih barang lain yang tersedia.`, 'error');
+    return;
+  }
 
   const tglMulai = document.getElementById('form-tgl-mulai').value;
   const jamMulai = document.getElementById('form-jam-mulai').value || '08:00';
@@ -1156,17 +1338,26 @@ async function handleFormSubmit(e) {
     const res = await API.createLoan({
       asset_id: assetId,
       asset_nama: sarpras,
+      unit_id: unitId,
+      unit_no: unitNo,
+      unit_kode: unitKode,
+      user_id: currentUser && currentUser.id ? currentUser.id : null,
       peminjam_nama: pemohon,
       peminjam_nip: unit,
       keperluan: agenda,
       tgl_pinjam: tglPinjamFull,
       tgl_kembali: tglKembaliFull
     });
-    if (res && res.success) {
-      showToast(res.message || 'Permohonan peminjaman berhasil diajukan!', 'success');
-      closeModalAjukan();
-      e.target.reset();
-      await loadLoansFromBackend();
+    if (res && !res.networkError) {
+      if (res.success) {
+        showToast(res.message || 'Permohonan peminjaman berhasil diajukan!', 'success');
+        closeModalAjukan();
+        e.target.reset();
+        if (unitWrap) unitWrap.classList.add('hidden');
+        await loadLoansFromBackend();
+        return;
+      }
+      showToast(res.message || 'Permohonan peminjaman gagal diajukan.', 'error');
       return;
     }
   }
@@ -1185,8 +1376,10 @@ async function handleFormSubmit(e) {
     requesterDept: unit,
     requesterDivisi: unit,
     assetIcon: isRoom ? 'building-2' : 'laptop',
-    assetName: sarpras,
-    assetCode: assetCode,
+    assetName: unitNo ? `${sarpras} (Unit ${String(unitNo).padStart(2, '0')})` : sarpras,
+    assetCode: unitKode || assetCode,
+    unitKode: unitKode || '',
+    unitNo: unitNo || null,
     schedule: jadwal,
     tgl_pinjam: tglMulai,
     tgl_kembali: tglSelesai,
@@ -1215,6 +1408,7 @@ async function handleFormSubmit(e) {
   renderTable();
   showToast(`Permohonan ${newId} berhasil diajukan!`, 'success');
   e.target.reset();
+  if (unitWrap) unitWrap.classList.add('hidden');
 }
 
 async function approveSelectedLoan() {
@@ -1225,12 +1419,17 @@ async function approveSelectedLoan() {
   if (loan) {
     const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
     const approverName = user ? `${user.nama || user.name || user.username} (${user.role})` : 'Admin Sarpras';
+    if (typeof API !== 'undefined' && loan.dbId) {
+      const res = await API.approveLoan(loan.dbId, approverName);
+      if (res && !res.networkError && !res.success) {
+        showToast(res.message || 'Pinjaman gagal disetujui.', 'error');
+        await loadLoansFromBackend();
+        return;
+      }
+    }
     loan.status = 'Aktif';
     loan.statusBadgeClass = 'bg-[#ccfbf1] text-[#0f766e]';
     loan.statusIcon = 'check-circle';
-    if (typeof API !== 'undefined' && loan.dbId) {
-      await API.approveLoan(loan.dbId, approverName);
-    }
     selectLoan(loan.id);
     renderTable();
     showToast(`Permohonan ${loan.id} berhasil disetujui oleh ${approverName}!`, 'success');
@@ -1268,9 +1467,13 @@ async function returnSelectedLoan() {
   if (loan) {
     if (typeof API !== 'undefined' && loan.dbId) {
       const res = await API.returnLoan(loan.dbId);
-      if (res && res.success) {
-        showToast(res.message || `Aset peminjaman ${loan.id} berhasil dikembalikan!`, 'success');
-        await loadLoansFromBackend();
+      if (res && !res.networkError) {
+        if (res.success) {
+          showToast(res.message || `Aset peminjaman ${loan.id} berhasil dikembalikan!`, 'success');
+          await loadLoansFromBackend();
+          return;
+        }
+        showToast(res.message || 'Pengembalian aset gagal diproses.', 'error');
         return;
       }
     }
@@ -1310,6 +1513,7 @@ async function loadLoansFromBackend() {
         return {
           id: l.kode,
           dbId: l.id,
+          userId: l.user_id,
           subId: l.tgl_pinjam || 'Terjadwal',
           isOverdue: sNorm === 'terlambat',
           requesterInitials: (l.peminjam_nama || 'US').slice(0, 2).toUpperCase(),
@@ -1318,8 +1522,10 @@ async function loadLoansFromBackend() {
           requesterDept: l.peminjam_nip || 'Civitas Akademika',
           requesterDivisi: l.peminjam_nip || 'Peminjam',
           assetIcon: (l.asset_nama || '').toLowerCase().includes('ruang') || (l.asset_nama || '').toLowerCase().includes('auditorium') ? 'building-2' : 'laptop',
-          assetName: l.asset_nama,
-          assetCode: `AST-${l.asset_id || '01'}`,
+          assetName: `${l.asset_nama || 'Sarana Kampus'}${l.unit_no ? ` (Unit ${String(l.unit_no).padStart(2, '0')})` : ''}`,
+          assetCode: l.unit_kode || `AST-${l.asset_id || '01'}`,
+          unitKode: l.unit_kode || '',
+          unitNo: l.unit_no || null,
           schedule: `${l.tgl_pinjam} s/d ${l.tgl_kembali}`,
           purpose: l.keperluan || 'Kegiatan Institusi',
           fullPurpose: `“${l.keperluan || '-'}”`,
@@ -1432,6 +1638,8 @@ const pdfLoansCardsDefault = [];
 
 let pdfLoanTabFilter = 'all';
 let pdfBackendLoans = [];
+let pdfLoanSearchQuery = '';
+let pdfLoanSearchFocusPending = false;
 
 function mapBackendLoanToPdfCard(l) {
   const s = l.status || 'Menunggu Approval';
@@ -1442,11 +1650,11 @@ function mapBackendLoanToPdfCard(l) {
   const canApprove = typeof hasPermission === 'function' ? hasPermission('loans:approve') : (role === 'admin' || role === 'pimpinan');
   const canVerifyReturn = role === 'admin' || role === 'petugas';
 
-  const isMine = !!(user && (
-    (l.peminjam_nama && user.nama && l.peminjam_nama.toLowerCase().includes(user.nama.split(',')[0].toLowerCase())) ||
-    (l.peminjam_nip && user.nip && String(l.peminjam_nip) === String(user.nip)) ||
-    (l.peminjam_nama && user.username && l.peminjam_nama.toLowerCase().includes(user.username.toLowerCase()))
-  ));
+  const isMine = isLoanOwnedByUser({
+    userId: l.user_id,
+    name: l.peminjam_nama,
+    nip: l.peminjam_nip
+  }, user);
 
   let statusKey = 'pending';
   let statusText = 'MENUNGGU APPROVAL';
@@ -1509,7 +1717,9 @@ function mapBackendLoanToPdfCard(l) {
     code: l.kode || `LOAN-${l.id}`,
     dbId: l.id,
     borrower: l.peminjam_nama || 'Pemohon Sarpras',
-    items: l.asset_nama || 'Sarana Kampus',
+    items: `${l.asset_nama || 'Sarana Kampus'}${l.unit_no ? ` • Unit ${String(l.unit_no).padStart(2, '0')}` : ''}`,
+    unitKode: l.unit_kode || '',
+    unitNo: l.unit_no || null,
     purpose: `Keperluan: ${l.keperluan || 'Kegiatan Akademik / Reservasi'}`,
     rawPurpose: l.keperluan || 'Kegiatan Akademik / Reservasi',
     catatan: l.catatan || '',
@@ -1578,16 +1788,21 @@ function getMergedPdfLoanCards() {
     });
 
   const combined = [...pdfBackendLoans, ...defaults];
+  // Peminjam hanya melihat riwayatnya sendiri; role lain tetap melihat semua.
   if (user && user.role === 'peminjam') {
-    const mine = combined.filter(c => c.isMine);
-    const others = combined.filter(c => !c.isMine);
-    return [...mine, ...others];
+    return combined.filter(c => c.isMine);
   }
   return combined;
 }
 
 window.setPdfLoanTab = function(tab) {
   pdfLoanTabFilter = tab;
+  renderPdfPeminjamanView();
+};
+
+window.setPdfLoanSearch = function(value) {
+  pdfLoanSearchQuery = String(value || '');
+  pdfLoanSearchFocusPending = true;
   renderPdfPeminjamanView();
 };
 
@@ -1677,6 +1892,7 @@ function openPdfLoanActionModal(item, mode) {
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
           <div><span class="text-slate-500">Pemohon:</span> <strong class="text-slate-900">${escapeHtmlAttr(item.borrower)}</strong></div>
           <div><span class="text-slate-500">Sarana / Ruang:</span> <strong class="text-slate-900">${escapeHtmlAttr(item.items)}</strong></div>
+          ${item.unitKode ? `<div><span class="text-slate-500">Unit Dipinjam:</span> <strong class="text-slate-900">Unit ${escapeHtmlAttr(String(item.unitNo || '').padStart(2, '0'))} • ${escapeHtmlAttr(item.unitKode)}</strong></div>` : ''}
           <div><span class="text-slate-500">Jadwal:</span> <strong class="text-slate-800">${escapeHtmlAttr(item.startDate)} s/d ${escapeHtmlAttr(item.endDate)}</strong></div>
           <div><span class="text-slate-500">Keperluan:</span> <span class="text-slate-700">${escapeHtmlAttr(item.rawPurpose || item.purpose)}</span></div>
           ${item.catatan ? `<div class="pt-1 border-t border-slate-200/70"><span class="text-slate-500">Catatan:</span> <span class="text-slate-700">${escapeHtmlAttr(item.catatan)}</span></div>` : ''}
@@ -1702,9 +1918,14 @@ window.executePdfLoanApprove = async function(code) {
 
   if (item.fromDb && item.dbId && typeof API !== 'undefined') {
     const res = await API.approveLoan(item.dbId, approverName);
-    if (res && res.success) {
-      closePdfLoanActionModal();
-      showToast(`Permohonan ${code} (${item.borrower}) berhasil disetujui & SPK diterbitkan!`, 'success');
+    if (res && !res.networkError) {
+      if (res.success) {
+        closePdfLoanActionModal();
+        showToast(`Permohonan ${code} (${item.borrower}) berhasil disetujui & SPK diterbitkan!`, 'success');
+        await loadLoansFromBackend();
+        return;
+      }
+      showToast(res.message || 'Permohonan gagal disetujui.', 'error');
       await loadLoansFromBackend();
       return;
     }
@@ -1733,10 +1954,14 @@ window.executePdfLoanReject = async function(code) {
 
   if (item.fromDb && item.dbId && typeof API !== 'undefined') {
     const res = await API.rejectLoan(item.dbId, reason, rejecterName);
-    if (res && res.success) {
-      closePdfLoanActionModal();
-      showToast(`Permohonan ${code} telah ditolak.`, 'info');
-      await loadLoansFromBackend();
+    if (res && !res.networkError) {
+      if (res.success) {
+        closePdfLoanActionModal();
+        showToast(`Permohonan ${code} telah ditolak.`, 'info');
+        await loadLoansFromBackend();
+        return;
+      }
+      showToast(res.message || 'Permohonan gagal ditolak.', 'error');
       return;
     }
   }
@@ -1764,10 +1989,14 @@ window.executePdfLoanRequestReturn = async function(code) {
 
   if (item.fromDb && item.dbId && typeof API !== 'undefined') {
     const res = await API.requestReturnLoan(item.dbId, catatan, requesterName);
-    if (res && res.success) {
-      closePdfLoanActionModal();
-      showToast(res.message || `Pengembalian ${code} berhasil diajukan! Menunggu verifikasi Petugas.`, 'success');
-      await loadLoansFromBackend();
+    if (res && !res.networkError) {
+      if (res.success) {
+        closePdfLoanActionModal();
+        showToast(res.message || `Pengembalian ${code} berhasil diajukan! Menunggu verifikasi Petugas.`, 'success');
+        await loadLoansFromBackend();
+        return;
+      }
+      showToast(res.message || 'Pengajuan pengembalian gagal.', 'error');
       return;
     }
   }
@@ -1793,10 +2022,14 @@ window.executePdfLoanVerifyReturn = async function(code) {
 
   if (item.fromDb && item.dbId && typeof API !== 'undefined') {
     const res = await API.returnLoan(item.dbId, verifierName, catatan);
-    if (res && res.success) {
-      closePdfLoanActionModal();
-      showToast(res.message || `Pengembalian ${code} berhasil diverifikasi & selesai!`, 'success');
-      await loadLoansFromBackend();
+    if (res && !res.networkError) {
+      if (res.success) {
+        closePdfLoanActionModal();
+        showToast(res.message || `Pengembalian ${code} berhasil diverifikasi & selesai!`, 'success');
+        await loadLoansFromBackend();
+        return;
+      }
+      showToast(res.message || 'Verifikasi pengembalian gagal.', 'error');
       return;
     }
   }
@@ -1848,13 +2081,19 @@ function renderPdfPeminjamanView() {
   const verifyCount = allCards.filter(c => c.statusKey === 'verify').length;
   const completedCount = allCards.filter(c => c.statusKey === 'completed').length;
 
+  const searchQuery = pdfLoanSearchQuery.trim().toLowerCase();
   const filteredCards = allCards.filter(c => {
-    if (pdfLoanTabFilter === 'all') return true;
-    return c.statusKey === pdfLoanTabFilter;
+    if (pdfLoanTabFilter !== 'all' && c.statusKey !== pdfLoanTabFilter) return false;
+    if (!searchQuery) return true;
+    const haystack = [c.code, c.borrower, c.items, c.unitKode]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(searchQuery);
   });
 
   const tabs = [
-    { key: 'all', label: `Semua (${allCards.length})` },
+    { key: 'all', label: isPeminjam ? `Riwayat Saya (${allCards.length})` : `Semua (${allCards.length})` },
     { key: 'pending', label: `Menunggu Approval (${pendingCount})` },
     { key: 'active', label: `Sedang Berjalan (${activeCount})` },
     { key: 'verify', label: `Verifikasi Kembali (${verifyCount})` },
@@ -1918,13 +2157,26 @@ function renderPdfPeminjamanView() {
             </button>
           `;
         }).join('')}
+        <div class="relative w-full sm:w-72 sm:ml-auto">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input
+            id="pdf-loan-search"
+            type="search"
+            value="${escapeHtmlAttr(pdfLoanSearchQuery)}"
+            oninput="setPdfLoanSearch(this.value)"
+            placeholder="${isPeminjam ? 'Cari barang di riwayat Anda...' : 'Cari barang atau peminjam...'}"
+            class="w-full h-9 rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-700 placeholder-slate-400 shadow-2xs focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15"
+          >
+        </div>
       </div>
 
       <!-- Loan Rows -->
       <div id="pdf-loans-list" class="space-y-3">
         ${filteredCards.length === 0 ? `
           <div class="rounded-xl border border-slate-200/90 bg-white p-8 text-center text-xs text-slate-500">
-            Belum ada data peminjaman pada kategori ini.
+            ${searchQuery
+              ? 'Tidak ada peminjaman yang cocok dengan pencarian Anda.'
+              : (isPeminjam ? 'Anda belum memiliki riwayat peminjaman.' : 'Belum ada data peminjaman pada kategori ini.')}
           </div>
         ` : filteredCards.map(card => {
           const btnClass = card.actionPrimary
@@ -1932,12 +2184,13 @@ function renderPdfPeminjamanView() {
               ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
               : 'bg-[#1D4ED8] hover:bg-blue-800 text-white shadow-2xs')
             : 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-700';
+          const showOwnBadge = card.isMine && !isPeminjam;
           return `
-          <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-4 p-4 rounded-xl border ${card.isMine ? 'border-blue-300 bg-blue-50/20' : 'border-slate-200/90 bg-white'} hover:border-slate-300 transition">
+          <div class="grid grid-cols-1 lg:grid-cols-12 items-center gap-4 p-4 rounded-xl border ${showOwnBadge ? 'border-blue-300 bg-blue-50/20' : 'border-slate-200/90 bg-white'} hover:border-slate-300 transition">
             <div class="lg:col-span-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-bold text-[#1D4ED8]">${card.code}</span>
-                ${card.isMine ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-[#1D4ED8] text-[9px] font-extrabold uppercase">Milik Anda</span>' : ''}
+                ${showOwnBadge ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-[#1D4ED8] text-[9px] font-extrabold uppercase">Milik Anda</span>' : ''}
               </div>
               <div class="text-xs font-bold text-slate-900 mt-1">${card.borrower}</div>
             </div>
@@ -1965,6 +2218,19 @@ function renderPdfPeminjamanView() {
   `;
 
   if (window.lucide) window.lucide.createIcons();
+
+  // Kembalikan fokus ke kolom pencarian setelah daftar dirender ulang.
+  if (pdfLoanSearchFocusPending) {
+    pdfLoanSearchFocusPending = false;
+    const searchEl = document.getElementById('pdf-loan-search');
+    if (searchEl) {
+      searchEl.focus();
+      try {
+        const end = searchEl.value.length;
+        searchEl.setSelectionRange(end, end);
+      } catch (e) {}
+    }
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

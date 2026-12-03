@@ -153,9 +153,7 @@ function requirePermission(permission, actionName = 'Aksi ini') {
 function requireAuth() {
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   if (!user) {
-    const isInsidePages = window.location.pathname.includes('/pages/');
-    const loginTarget = isInsidePages ? 'login.html' : 'pages/login.html';
-    window.location.replace(loginTarget);
+    window.location.replace('/login');
     return false;
   }
   return true;
@@ -164,22 +162,22 @@ function requireAuth() {
 // ===================== 3. PEMETAAN PROTEKSI HALAMAN (PAGE ACCESS GUARD) ===================== //
 
 const PAGE_PERMISSIONS_MAP = {
-  'index.html': 'dashboard:view',
-  'aset.html': 'assets:view',
-  'form.html': 'assets:create', // Admin & Petugas
-  'peminjaman.html': 'loans:view',
-  'antrean.html': 'loans:approve', // Admin & Pimpinan
-  'persetujuan.html': 'loans:approve',
-  'reservasi.html': 'loans:view',
-  'tiket.html': ['maintenance:view', 'maintenance:report'], // Admin, Petugas, Pimpinan (Kanban) & Peminjam (Lapor Kerusakan)
-  'gedung.html': 'assets:view', // Semua role dapat melihat ketersediaan gedung & ruangan
-  'mutasi.html': 'mutasi:manage', // Admin & Petugas
-  'stock.html': 'stock:manage', // Admin & Petugas
-  'laporan.html': 'reports:view', // Admin, Petugas, Pimpinan (Peminjam Ditolak)
-  'pengguna.html': 'users:manage', // Khusus Admin
-  'kategori.html': 'categories:manage', // Admin & Petugas
-  'pegawai.html': 'employees:manage', // Khusus Admin
-  'pengaturan.html': 'settings:manage' // Khusus Admin
+  'dashboard': 'dashboard:view',
+  'aset': 'assets:view',
+  'form': 'assets:create', // Admin & Petugas
+  'peminjaman': 'loans:view',
+  'antrean': 'loans:approve', // Admin & Pimpinan
+  'persetujuan': 'loans:approve',
+  'reservasi': 'loans:view',
+  'tiket': ['maintenance:view', 'maintenance:report'], // Admin, Petugas, Pimpinan (Kanban) & Peminjam (Lapor Kerusakan)
+  'gedung': 'assets:view', // Semua role dapat melihat ketersediaan gedung & ruangan
+  'mutasi': 'mutasi:manage', // Admin & Petugas
+  'stock': 'stock:manage', // Admin & Petugas
+  'laporan': 'reports:view', // Admin, Petugas, Pimpinan (Peminjam Ditolak)
+  'pengguna': 'users:manage', // Khusus Admin
+  'kategori': 'categories:manage', // Admin & Petugas
+  'pegawai': 'employees:manage', // Khusus Admin
+  'pengaturan': 'settings:manage' // Khusus Admin
 };
 
 /**
@@ -189,8 +187,9 @@ const PAGE_PERMISSIONS_MAP = {
 function protectCurrentPage() {
   if (typeof window === 'undefined' || !window.location) return;
   // 1. Cek Autentikasi
-  const currentPath = window.location.pathname || '';
-  if (currentPath.endsWith('login.html')) {
+  const currentPath = (window.location.pathname || '/').replace(/\/+$/, '');
+  const pageFilename = currentPath.substring(currentPath.lastIndexOf('/') + 1) || 'dashboard';
+  if (pageFilename === 'login') {
     // Di halaman login, jika sudah login bisa tetap di sana atau alihkan
     return;
   }
@@ -200,7 +199,6 @@ function protectCurrentPage() {
   }
 
   // 2. Cek Hak Akses Halaman
-  const pageFilename = currentPath.substring(currentPath.lastIndexOf('/') + 1) || 'index.html';
   const requiredPerm = PAGE_PERMISSIONS_MAP[pageFilename];
 
   const hasRequired = Array.isArray(requiredPerm)
@@ -249,7 +247,7 @@ function showAccessDeniedModal(actionName, permissionCode) {
           <button onclick="closeAccessDeniedModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
             Tutup Dialog
           </button>
-          <a href="index.html" class="px-4 py-2 rounded-xl bg-[#0f2a71] hover:bg-[#0a1e54] text-white text-xs font-bold transition shadow-sm">
+          <a href="dashboard" class="px-4 py-2 rounded-xl bg-[#0f2a71] hover:bg-[#0a1e54] text-white text-xs font-bold transition shadow-sm">
             Kembali ke Dashboard
           </a>
         </div>
@@ -315,7 +313,7 @@ function renderAccessDeniedPage(pageFilename, requiredPerm) {
         </div>
 
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <a href="index.html" class="px-5 py-2.5 rounded-xl bg-[#0f2a71] hover:bg-[#0a1e54] text-white text-xs font-bold shadow-sm transition flex items-center gap-2">
+          <a href="dashboard" class="px-5 py-2.5 rounded-xl bg-[#0f2a71] hover:bg-[#0a1e54] text-white text-xs font-bold shadow-sm transition flex items-center gap-2">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
             <span>Kembali ke Dashboard Utama</span>
           </a>

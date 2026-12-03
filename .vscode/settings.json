@@ -1,7 +1,7 @@
 {
   "php.executablePath": "C:\\xampp\\php\\php.exe",
   "fiveserver.php": "C:\\xampp\\php\\php.exe",
-  "fiveserver.open": "pages/login.html",
-  "liveServer.settings.defaultFile": "pages/login.html",
+  "fiveserver.open": "/login",
+  "liveServer.settings.defaultFile": "pages/login.php",
   "liveServer.settings.root": "/"
 }

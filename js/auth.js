@@ -140,12 +140,28 @@ function login(username, password) {
   };
 }
 
-// Logout: Hapus sesi dan alihkan ke halaman login
+// Logout: Hapus sesi lokal dan session server, lalu alihkan ke halaman login
 function logout() {
   localStorage.removeItem(STORAGE_KEY_CURRENT_USER);
-  const isInPages = window.location.pathname.includes('/pages/');
-  const target = isInPages ? 'login.html' : 'pages/login.html';
-  window.location.href = target;
+  window.location.href = '/logout';
+}
+
+// Anchor logout juga harus membersihkan sesi localStorage sebelum pindah
+// ke endpoint /logout yang menghapus session PHP di server.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', function (event) {
+    const link = event.target && event.target.closest
+      ? event.target.closest('a[href="/logout"]')
+      : null;
+
+    if (!link) return;
+
+    try {
+      localStorage.removeItem(STORAGE_KEY_CURRENT_USER);
+    } catch (_) {
+      // Abaikan jika localStorage tidak tersedia.
+    }
+  });
 }
 
 

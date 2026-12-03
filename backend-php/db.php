@@ -15,7 +15,7 @@ function getDbConnection() {
         mkdir($dataDir, 0777, true);
     }
 
-    $dbPath = $dataDir . DIRECTORY_SEPARATOR . 'simas.db';
+    $dbPath = getenv('SIMAS_DB_PATH') ?: ($dataDir . DIRECTORY_SEPARATOR . 'simas.db');
     $pdo = new PDO('sqlite:' . $dbPath);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
@@ -23,6 +23,7 @@ function getDbConnection() {
 
     initSchema($pdo);
     seedData($pdo);
+    backfillAssetUnits($pdo);
 
     return $pdo;
 }
@@ -105,8 +106,21 @@ function initSchema(PDO $pdo) {
             foto TEXT,
             serial TEXT,
             desc TEXT,
+            jumlah INTEGER DEFAULT 1,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS asset_units (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            asset_id INTEGER NOT NULL,
+            unit_no INTEGER NOT NULL,
+            unit_kode TEXT UNIQUE NOT NULL,
+            status TEXT DEFAULT 'Tersedia',
+            kondisi TEXT DEFAULT 'Baik',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(asset_id, unit_no),
+            FOREIGN KEY(asset_id) REFERENCES assets(id) ON DELETE CASCADE
         );
 
         CREATE TABLE IF NOT EXISTS loans (
@@ -114,6 +128,9 @@ function initSchema(PDO $pdo) {
             kode TEXT UNIQUE NOT NULL,
             asset_id INTEGER,
             asset_nama TEXT,
+            unit_id INTEGER,
+            unit_no INTEGER,
+            unit_kode TEXT,
             user_id INTEGER,
             peminjam_nama TEXT,
             peminjam_nip TEXT,
@@ -161,6 +178,10 @@ function initSchema(PDO $pdo) {
             status TEXT DEFAULT 'baru',
             desc TEXT,
             cost INTEGER DEFAULT 0,
+            asset_id INTEGER,
+            asset_kode TEXT DEFAULT '',
+            asset_nama TEXT DEFAULT '',
+            target_type TEXT DEFAULT 'aset',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
@@ -220,6 +241,314 @@ function initSchema(PDO $pdo) {
         $pdo->exec("ALTER TABLE mutations ADD COLUMN doc_status TEXT DEFAULT 'Menunggu TTD';");
     } catch (Exception $e) {
         // Column already exists
+    }
+
+    // --- Migrasi kolom unit aset & detail tiket (aman dijalankan berulang) ---
+    $alterColumns = [
+        ['assets', 'jumlah', "INTEGER DEFAULT 1"],
+        ['loans', 'unit_id', "INTEGER"],
+        ['loans', 'unit_no', "INTEGER"],
+        ['loans', 'unit_kode', "TEXT"],
+        ['tickets', 'asset_id', "INTEGER"],
+        ['tickets', 'asset_kode', "TEXT DEFAULT ''"],
+        ['tickets', 'asset_nama', "TEXT DEFAULT ''"],
+        ['tickets', 'target_type', "TEXT DEFAULT 'aset'"]
+    ];
+    foreach ($alterColumns as $col) {
+        try {
+            $pdo->exec("ALTER TABLE {$col[0]} ADD COLUMN {$col[1]} {$col[2]};");
+        } catch (Exception $e) {
+            // Column already exists
+        }
+    }
+
+    // Satu unit hanya boleh punya satu transaksi aktif (pending/aktif/verifikasi).
+    try {
+        $pdo->exec("
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_loans_active_unit
+            ON loans(unit_id)
+            WHERE unit_id IS NOT NULL
+              AND LOWER(status) IN ('menunggu approval','aktif','disetujui','sedang dipinjam','verifikasi kembali','terlambat')
+        ");
+    } catch (Exception $e) {
+        // Index mungkin sudah ada atau data lama belum sepenuhnya bersih
+    }
+}
+
+/**
+ * Status pinjaman yang masih mengunci unit aset.
+ */
+function activeLoanStatusesSql(): string {
+    return "'menunggu approval','aktif','disetujui','sedang dipinjam','verifikasi kembali','terlambat'";
+}
+
+function normalizeAssetJumlah($value): int {
+    $n = (int)$value;
+    if ($n < 1) return 1;
+    if ($n > 100) return 100;
+    return $n;
+}
+
+function buildAssetUnitCode(string $nup, int $unitNo): string {
+    $base = trim($nup);
+    if ($base === '') $base = 'ASSET';
+    return $base . '-U' . str_pad((string)$unitNo, 2, '0', STR_PAD_LEFT);
+}
+
+/**
+ * Pastikan setiap aset memiliki baris unit sebanyak kolom jumlah.
+ */
+function ensureAssetUnits(PDO $pdo, array $asset): void {
+    $assetId = (int)($asset['id'] ?? 0);
+    if ($assetId <= 0) return;
+
+    $jumlah = normalizeAssetJumlah($asset['jumlah'] ?? 1);
+    $nup = (string)($asset['nup'] ?? ('ASSET-' . $assetId));
+    $isMaintenance = strtolower((string)($asset['status'] ?? '')) === 'perawatan';
+    $defaultStatus = $isMaintenance ? 'Perawatan' : 'Tersedia';
+
+    $insert = $pdo->prepare("
+        INSERT OR IGNORE INTO asset_units (asset_id, unit_no, unit_kode, status)
+        VALUES (?, ?, ?, ?)
+    ");
+    for ($i = 1; $i <= $jumlah; $i++) {
+        $insert->execute([$assetId, $i, buildAssetUnitCode($nup, $i), $defaultStatus]);
+    }
+
+    // Hapus unit sisa bila jumlah dikurangi, tetapi jangan hapus unit yang masih dipinjam.
+    $delete = $pdo->prepare("
+        DELETE FROM asset_units
+        WHERE asset_id = ?
+          AND unit_no > ?
+          AND id NOT IN (
+              SELECT unit_id FROM loans
+              WHERE unit_id IS NOT NULL
+                AND LOWER(status) IN (" . activeLoanStatusesSql() . ")
+          )
+    ");
+    $delete->execute([$assetId, $jumlah]);
+}
+
+/**
+ * Tempelkan pinjaman lama (tanpa unit_id) ke unit yang masih kosong.
+ */
+function assignLegacyLoansToUnits(PDO $pdo, int $assetId): void {
+    $assetStmt = $pdo->prepare("SELECT * FROM assets WHERE id = ?");
+    $assetStmt->execute([$assetId]);
+    $asset = $assetStmt->fetch();
+    if (!$asset) return;
+
+    ensureAssetUnits($pdo, $asset);
+
+    $loanStmt = $pdo->prepare("
+        SELECT id FROM loans
+        WHERE asset_id = ?
+          AND (unit_id IS NULL OR unit_id = 0)
+          AND LOWER(status) IN (" . activeLoanStatusesSql() . ")
+        ORDER BY id ASC
+    ");
+    $loanStmt->execute([$assetId]);
+    $legacyLoanIds = $loanStmt->fetchAll(PDO::FETCH_COLUMN);
+    if (empty($legacyLoanIds)) return;
+
+    $freeUnitStmt = $pdo->prepare("
+        SELECT u.id, u.unit_no, u.unit_kode
+        FROM asset_units u
+        WHERE u.asset_id = ?
+          AND LOWER(u.status) != 'perawatan'
+          AND u.id NOT IN (
+              SELECT l.unit_id FROM loans l
+              WHERE l.unit_id IS NOT NULL
+                AND LOWER(l.status) IN (" . activeLoanStatusesSql() . ")
+          )
+        ORDER BY u.unit_no ASC
+        LIMIT 1
+    ");
+    $updateLoan = $pdo->prepare("UPDATE loans SET unit_id = ?, unit_no = ?, unit_kode = ? WHERE id = ?");
+
+    foreach ($legacyLoanIds as $loanId) {
+        $freeUnitStmt->execute([$assetId]);
+        $freeUnit = $freeUnitStmt->fetch();
+        if (!$freeUnit) break;
+        $updateLoan->execute([
+            (int)$freeUnit['id'],
+            (int)$freeUnit['unit_no'],
+            $freeUnit['unit_kode'],
+            (int)$loanId
+        ]);
+    }
+
+    refreshAssetUnitStatuses($pdo, $assetId);
+}
+
+/**
+ * Sinkronkan status unit dengan transaksi pinjaman yang masih berjalan.
+ */
+function refreshAssetUnitStatuses(PDO $pdo, int $assetId): void {
+    $assetStmt = $pdo->prepare("SELECT status FROM assets WHERE id = ?");
+    $assetStmt->execute([$assetId]);
+    $assetStatus = strtolower((string)($assetStmt->fetchColumn() ?: 'tersedia'));
+
+    $unitsStmt = $pdo->prepare("SELECT id, status FROM asset_units WHERE asset_id = ?");
+    $unitsStmt->execute([$assetId]);
+    $units = $unitsStmt->fetchAll();
+    if (empty($units)) return;
+
+    $activeStmt = $pdo->prepare("
+        SELECT id FROM loans
+        WHERE unit_id = ?
+          AND LOWER(status) IN (" . activeLoanStatusesSql() . ")
+        LIMIT 1
+    ");
+    $update = $pdo->prepare("UPDATE asset_units SET status = ? WHERE id = ?");
+
+    foreach ($units as $unit) {
+        $activeStmt->execute([(int)$unit['id']]);
+        $hasActiveLoan = (bool)$activeStmt->fetch();
+        $current = strtolower((string)$unit['status']);
+
+        if ($hasActiveLoan) {
+            if ($current !== 'dipinjam') $update->execute(['Dipinjam', (int)$unit['id']]);
+            continue;
+        }
+
+        // Aset yang ditandai perawatan membuat semua unit non-pinjam ikut perawatan.
+        if ($assetStatus === 'perawatan') {
+            if ($current !== 'perawatan') $update->execute(['Perawatan', (int)$unit['id']]);
+            continue;
+        }
+
+        if ($current === 'dipinjam' || $current === 'perawatan') {
+            // Unit yang sebelumnya dipinjam/dirawat tapi aset sudah kembali tersedia.
+            $update->execute(['Tersedia', (int)$unit['id']]);
+        }
+    }
+}
+
+/**
+ * Hitung ulang status ringkas aset berdasarkan unit yang tersedia.
+ */
+function refreshAssetStatus(PDO $pdo, int $assetId): void {
+    $assetStmt = $pdo->prepare("SELECT * FROM assets WHERE id = ?");
+    $assetStmt->execute([$assetId]);
+    $asset = $assetStmt->fetch();
+    if (!$asset) return;
+
+    $totalStmt = $pdo->prepare("SELECT COUNT(*) FROM asset_units WHERE asset_id = ?");
+    $totalStmt->execute([$assetId]);
+    $total = (int)$totalStmt->fetchColumn();
+
+    $busyStmt = $pdo->prepare("
+        SELECT COUNT(DISTINCT unit_id) FROM loans
+        WHERE asset_id = ?
+          AND unit_id IS NOT NULL
+          AND LOWER(status) IN (" . activeLoanStatusesSql() . ")
+    ");
+    $busyStmt->execute([$assetId]);
+    $busy = (int)$busyStmt->fetchColumn();
+
+    $current = strtolower((string)($asset['status'] ?? 'tersedia'));
+    if ($current === 'perawatan') return;
+
+    if ($total > 0 && $busy >= $total) {
+        $newStatus = 'Dipinjam';
+    } else {
+        $newStatus = 'Tersedia';
+    }
+
+    if ($newStatus !== $asset['status']) {
+        $pdo->prepare("UPDATE assets SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+            ->execute([$newStatus, $assetId]);
+    }
+}
+
+/**
+ * Daftar unit + info peminjam aktif untuk ditampilkan di UI.
+ */
+function getAssetUnitsWithAvailability(PDO $pdo, int $assetId): array {
+    assignLegacyLoansToUnits($pdo, $assetId);
+    refreshAssetUnitStatuses($pdo, $assetId);
+
+    $stmt = $pdo->prepare("
+        SELECT u.id, u.unit_no, u.unit_kode, u.status, u.kondisi,
+               l.kode AS loan_kode, l.peminjam_nama AS loan_peminjam,
+               l.status AS loan_status, l.tgl_kembali AS loan_tgl_kembali
+        FROM asset_units u
+        LEFT JOIN loans l ON l.id = (
+            SELECT l2.id FROM loans l2
+            WHERE l2.unit_id = u.id
+              AND LOWER(l2.status) IN (" . activeLoanStatusesSql() . ")
+            ORDER BY l2.id DESC
+            LIMIT 1
+        )
+        WHERE u.asset_id = ?
+        ORDER BY u.unit_no ASC
+    ");
+    $stmt->execute([$assetId]);
+    $rows = $stmt->fetchAll();
+
+    return array_map(function ($row) {
+        $hasLoan = !empty($row['loan_kode']);
+        $status = $hasLoan
+            ? 'Dipinjam'
+            : (strtolower((string)$row['status']) === 'perawatan' ? 'Perawatan' : 'Tersedia');
+
+        return [
+            'id' => (int)$row['id'],
+            'unit_no' => (int)$row['unit_no'],
+            'unit_kode' => $row['unit_kode'],
+            'status' => $status,
+            'kondisi' => $row['kondisi'] ?: 'Baik',
+            'loan_kode' => $row['loan_kode'] ?: '',
+            'loan_peminjam' => $row['loan_peminjam'] ?: '',
+            'loan_status' => $row['loan_status'] ?: '',
+            'loan_tgl_kembali' => $row['loan_tgl_kembali'] ?: ''
+        ];
+    }, $rows);
+}
+
+/**
+ * Cari unit yang benar-benar bebas untuk dipinjam.
+ */
+function findAvailableAssetUnit(PDO $pdo, int $assetId): ?array {
+    $units = getAssetUnitsWithAvailability($pdo, $assetId);
+    foreach ($units as $unit) {
+        if ($unit['status'] === 'Tersedia') return $unit;
+    }
+    return null;
+}
+
+/**
+ * Cari transaksi aktif yang mengunci sebuah unit.
+ */
+function findActiveLoanForUnit(PDO $pdo, int $unitId, ?int $excludeLoanId = null): ?array {
+    $sql = "
+        SELECT * FROM loans
+        WHERE unit_id = ?
+          AND LOWER(status) IN (" . activeLoanStatusesSql() . ")
+    ";
+    $params = [$unitId];
+    if ($excludeLoanId !== null) {
+        $sql .= " AND id != ?";
+        $params[] = $excludeLoanId;
+    }
+    $sql .= " ORDER BY id DESC LIMIT 1";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $loan = $stmt->fetch();
+    return $loan ?: null;
+}
+
+/**
+ * Lengkapi unit untuk seluruh aset (dipanggil saat koneksi dibuka).
+ */
+function backfillAssetUnits(PDO $pdo): void {
+    $assets = $pdo->query("SELECT * FROM assets")->fetchAll();
+    foreach ($assets as $asset) {
+        ensureAssetUnits($pdo, $asset);
+        assignLegacyLoansToUnits($pdo, (int)$asset['id']);
+        refreshAssetUnitStatuses($pdo, (int)$asset['id']);
+        refreshAssetStatus($pdo, (int)$asset['id']);
     }
 }
 

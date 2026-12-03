@@ -1,10 +1,18 @@
-<!DOCTYPE html>
+<?php
+$simasPage = 'laporan';
+require __DIR__ . '/../partials/page-bootstrap.php';
+?><!DOCTYPE html>
 <html lang="id">
 <head>
   <!-- Early User Session Sync (Mencegah Flash Role saat Load) -->
   <script>
+    window.__SIMAS_USER__ = <?= $simasUserJson ?>;
     try {
-      window.__SIMAS_USER__ = JSON.parse(localStorage.getItem('simas_current_user') || 'null');
+      if (window.__SIMAS_USER__) {
+        localStorage.setItem('simas_current_user', JSON.stringify(window.__SIMAS_USER__));
+      } else {
+        window.__SIMAS_USER__ = JSON.parse(localStorage.getItem('simas_current_user') || 'null');
+      }
     } catch (e) {
       window.__SIMAS_USER__ = null;
     }
@@ -61,7 +69,7 @@
     <!-- Brand / Logo Area -->
     <div class="px-5 pt-5 pb-3">
       <div class="flex items-center justify-between">
-        <a href="index.html" class="flex items-center gap-3">
+        <a href="dashboard" class="flex items-center gap-3">
           <!-- Brand Cube Icon -->
           <div class="w-9 h-9 rounded-xl bg-[#1342b8] flex items-center justify-center text-white shadow-sm shadow-blue-700/25">
             <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -84,7 +92,7 @@
           <i data-lucide="shield-check" class="w-4 h-4 text-[#0f2a71] shrink-0"></i>
           <div class="leading-tight truncate">
             <span class="text-[10px] text-slate-600 font-semibold block">Peran Aktif</span>
-            <span id="sidebar-role-label" class="text-xs font-bold text-[#0f2a71] truncate block"></span>
+            <span id="sidebar-role-label" class="text-xs font-bold text-[#0f2a71] truncate block"><?= simas_e($simasUser['roleLabel'] ?? '') ?></span>
           </div>
         </div>
       </div>
@@ -109,7 +117,7 @@
         <!-- Footer System Info -->
     <div class="p-3 mt-auto space-y-1.5">
       <!-- Tombol Logout Sidebar -->
-      <a href="login.html" title="Keluar / Logout" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition group">
+      <a href="/logout" title="Keluar / Logout" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition group">
         <i data-lucide="log-out" class="w-4 h-4 text-rose-500 group-hover:text-rose-700 transition"></i>
         <span>Keluar dari Sistem</span>
       </a>
@@ -134,7 +142,7 @@
         </button>
 
         <nav class="flex items-center text-xs font-medium text-slate-500 shrink-0">
-          <a href="index.html" class="hover:text-slate-800 transition">SIMAS</a>
+          <a href="dashboard" class="hover:text-slate-800 transition">SIMAS</a>
           <span class="mx-1.5 text-slate-400 font-normal">&gt;</span>
           <span class="text-slate-900 font-bold">Laporan &amp; Rekapitulasi</span>
         </nav>
@@ -146,7 +154,7 @@
           <span>Cetak Dokumen Resmi</span>
         </button>
         <!-- Tombol Logout ke Halaman Login -->
-        <a href="login.html" title="Keluar / Logout" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition flex items-center gap-1">
+        <a href="/logout" title="Keluar / Logout" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition flex items-center gap-1">
           <i data-lucide="log-out" class="w-4 h-4"></i>
         </a>
       </div>

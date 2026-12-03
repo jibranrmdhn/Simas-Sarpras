@@ -1,10 +1,18 @@
-<!DOCTYPE html>
+<?php
+$simasPage = 'form';
+require __DIR__ . '/../partials/page-bootstrap.php';
+?><!DOCTYPE html>
 <html lang="id">
 <head>
   <!-- Early User Session Sync (Mencegah Flash Role saat Load) -->
   <script>
+    window.__SIMAS_USER__ = <?= $simasUserJson ?>;
     try {
-      window.__SIMAS_USER__ = JSON.parse(localStorage.getItem('simas_current_user') || 'null');
+      if (window.__SIMAS_USER__) {
+        localStorage.setItem('simas_current_user', JSON.stringify(window.__SIMAS_USER__));
+      } else {
+        window.__SIMAS_USER__ = JSON.parse(localStorage.getItem('simas_current_user') || 'null');
+      }
     } catch (e) {
       window.__SIMAS_USER__ = null;
     }
@@ -63,7 +71,7 @@
     <!-- Brand / Logo Area -->
     <div class="px-5 pt-5 pb-3">
       <div class="flex items-center justify-between">
-        <a href="index.html" class="flex items-center gap-3">
+        <a href="dashboard" class="flex items-center gap-3">
           <!-- Brand Cube Icon -->
           <div class="w-9 h-9 rounded-xl bg-[#1342b8] flex items-center justify-center text-white shadow-sm shadow-blue-700/25">
             <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -86,7 +94,7 @@
           <i data-lucide="shield-check" class="w-4 h-4 text-[#0f2a71] shrink-0"></i>
           <div class="leading-tight truncate">
             <span class="text-[10px] text-slate-600 font-semibold block">Peran Aktif</span>
-            <span id="sidebar-role-label" class="text-xs font-bold text-[#0f2a71] truncate block"></span>
+            <span id="sidebar-role-label" class="text-xs font-bold text-[#0f2a71] truncate block"><?= simas_e($simasUser['roleLabel'] ?? '') ?></span>
           </div>
         </div>
       </div>
@@ -111,7 +119,7 @@
         <!-- Footer System Info -->
     <div class="p-3 mt-auto space-y-1.5">
       <!-- Tombol Logout Sidebar -->
-      <a href="login.html" title="Keluar / Logout" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition group">
+      <a href="/logout" title="Keluar / Logout" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition group">
         <i data-lucide="log-out" class="w-4 h-4 text-rose-500 group-hover:text-rose-700 transition"></i>
         <span>Keluar dari Sistem</span>
       </a>
@@ -120,7 +128,7 @@
           <i data-lucide="badge-check" class="w-3.5 h-3.5 text-teal-600"></i>
           <span>v2.4.0 (Enterprise)</span>
         </div>
-        <a href="aset.html" class="text-[11px] font-bold text-[#0f2a71] hover:underline">Tabel Master</a>
+        <a href="aset" class="text-[11px] font-bold text-[#0f2a71] hover:underline">Tabel Master</a>
       </div>
     </div>
   </aside>
@@ -136,21 +144,21 @@
         </button>
 
         <nav class="flex items-center text-xs font-medium text-slate-500 shrink-0">
-          <a href="index.html" class="hover:text-slate-800 transition">SIMAS</a>
+          <a href="dashboard" class="hover:text-slate-800 transition">SIMAS</a>
           <span class="mx-1.5 text-slate-400 font-normal">&gt;</span>
-          <a href="aset.html" class="hover:text-slate-800 transition">Manajemen Aset</a>
+          <a href="aset" class="hover:text-slate-800 transition">Manajemen Aset</a>
           <span class="mx-1.5 text-slate-400 font-normal">&gt;</span>
           <span class="text-slate-900 font-bold">Form Input / Edit</span>
         </nav>
       </div>
 
       <div class="flex items-center gap-3 shrink-0">
-        <a href="aset.html" class="h-8 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition">
+        <a href="aset" class="h-8 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-2xs transition">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
           <span>Kembali ke Tabel Aset</span>
         </a>
         <!-- Tombol Logout ke Halaman Login -->
-        <a href="login.html" title="Keluar / Logout" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition flex items-center gap-1">
+        <a href="/logout" title="Keluar / Logout" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition flex items-center gap-1">
           <i data-lucide="log-out" class="w-4 h-4"></i>
         </a>
       </div>
@@ -284,6 +292,30 @@
                   <option value="Mebel">Mebel</option>
                 </select>
                 <p id="err-kategori" class="text-[11px] text-rose-600 font-semibold hidden mt-1.5"></p>
+              </div>
+            </div>
+
+            <!-- Jumlah Unit Fisik -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="form-jumlah" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Jumlah Unit Fisik <span class="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  id="form-jumlah"
+                  min="1"
+                  max="100"
+                  step="1"
+                  value="1"
+                  class="w-full text-xs font-semibold border border-slate-200 rounded-xl px-3.5 py-2.5 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"
+                >
+                <p id="err-jumlah" class="text-[11px] text-rose-600 font-semibold hidden mt-1.5"></p>
+              </div>
+              <div class="sm:col-span-2 flex items-end">
+                <p class="text-[11px] leading-relaxed text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 w-full">
+                  Jumlah lebih dari 1 akan membuat nomor unit otomatis (Unit 01, Unit 02, dst). Setiap unit dapat dipinjam terpisah dan tidak dapat dipinjam ganda.
+                </p>
               </div>
             </div>
 

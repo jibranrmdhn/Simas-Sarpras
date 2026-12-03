@@ -6,15 +6,15 @@
 // ===================== 1. DATA MASTER =====================
 
 const navMenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'index.html', active: false },
-  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset.html', active: false },
-  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung.html', active: false },
-  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman.html', active: false },
-  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean.html', active: false, badge: 4 },
-  { id: 'tiket', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket.html', active: true },
-  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi.html', active: false },
-  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock.html', active: false },
-  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan.html', active: false },
+  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'dashboard', active: false },
+  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset', active: false },
+  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung', active: false },
+  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman', active: false },
+  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean', active: false, badge: 4 },
+  { id: 'tiket', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket', active: true },
+  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi', active: false },
+  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock', active: false },
+  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan', active: false },
 ];
 
 const statCardsData = [
@@ -1279,6 +1279,77 @@ function getTicketMonthOptions(tickets) {
     .map(([value, label]) => ({ value, label }));
 }
 
+// Tentukan barang/aset dari sebuah tiket. Tiket baru menyimpan asset_id/asset_nama,
+// sedangkan tiket lama hanya punya judul, sehingga dicocokkan dengan katalog aset.
+function resolveTicketItem(t) {
+  if (!t) return { key: 'unknown', label: 'Tanpa Barang' };
+  const assetRows = Array.isArray(ticketAssetOptions) ? ticketAssetOptions : [];
+  const assetId = t.asset_id !== null && t.asset_id !== undefined && String(t.asset_id) !== '' ? String(t.asset_id) : '';
+  const assetKode = String(t.asset_kode || '').trim();
+  const assetNama = String(t.asset_nama || '').trim();
+
+  if (assetId) {
+    const byId = assetRows.find(a => String(a.id) === assetId);
+    return { key: `id:${assetId}`, label: assetNama || (byId && byId.nama) || `Aset #${assetId}` };
+  }
+  if (assetKode) {
+    const lc = assetKode.toLowerCase();
+    const byKode = assetRows.find(a =>
+      String(a.nup || '').trim().toLowerCase() === lc ||
+      String(a.kode || '').trim().toLowerCase() === lc
+    );
+    return { key: `kode:${lc}`, label: assetNama || (byKode && byKode.nama) || assetKode };
+  }
+  if (assetNama) {
+    const lc = assetNama.toLowerCase();
+    const byName = assetRows.find(a => String(a.nama || '').trim().toLowerCase() === lc);
+    if (byName) return { key: `id:${byName.id}`, label: byName.nama };
+    return { key: `nama:${lc}`, label: assetNama };
+  }
+
+  const title = String(t.title || '').trim();
+  if (!title) return { key: `ticket:${t.kode || t.id || 'unknown'}`, label: 'Tanpa Barang' };
+
+  // Cocokkan judul tiket lama dengan nama aset terpanjang / kata kunci unik.
+  const titleLc = title.toLowerCase();
+  let best = null;
+  let bestHits = 0;
+  let tied = false;
+  assetRows.forEach(a => {
+    const name = String(a.nama || '').trim();
+    if (!name) return;
+    const nameLc = name.toLowerCase();
+    if (titleLc.includes(nameLc)) {
+      const hits = 10000 + nameLc.length;
+      if (hits > bestHits) { best = a; bestHits = hits; tied = false; }
+      else if (hits === bestHits) tied = true;
+      return;
+    }
+    const tokens = Array.from(new Set(nameLc.split(/[^a-z0-9]+/).filter(w => w.length >= 4)));
+    const hits = tokens.filter(w => titleLc.includes(w)).length;
+    if (hits > bestHits) { best = a; bestHits = hits; tied = false; }
+    else if (hits > 0 && hits === bestHits) tied = true;
+  });
+
+  if (best && bestHits > 0 && !tied) {
+    return { key: `id:${best.id}`, label: best.nama };
+  }
+  return { key: `title:${titleLc}`, label: title };
+}
+
+function getTicketItemOptions(tickets) {
+  const map = new Map();
+  (tickets || []).forEach(t => {
+    const item = resolveTicketItem(t);
+    if (item && item.key && !map.has(item.key)) {
+      map.set(item.key, item.label);
+    }
+  });
+  return Array.from(map.entries())
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'id'));
+}
+
 function formatTicketDate(value) {
   if (!value) return '';
   const d = new Date(String(value).replace(' ', 'T'));
@@ -1289,9 +1360,13 @@ function formatTicketDate(value) {
 function ticketMatchesPdfFilter(t, f) {
   const q = String(f && f.q ? f.q : '').trim().toLowerCase();
   const month = (f && f.month) || 'all';
+  const assetKey = (f && f.asset) || 'all';
   if (month !== 'all') {
     const created = String(t.created_at || '').slice(0, 7);
     if (created !== month) return false;
+  }
+  if (assetKey !== 'all' && resolveTicketItem(t).key !== assetKey) {
+    return false;
   }
   if (!q) return true;
   const hay = [t.kode, t.title, t.location, t.gedung, t.category, t.tech_name, t.desc, t.asset_nama, t.asset_kode, t.reporter]
@@ -1300,7 +1375,7 @@ function ticketMatchesPdfFilter(t, f) {
 }
 
 function buildSyncedPdfKanbanColumns(filters = null) {
-  const f = filters || { q: '', month: 'all' };
+  const f = filters || { q: '', month: 'all', asset: 'all' };
   const cols = [
     { key: 'antrean', baseTitle: 'Antrean Tiket', headerClass: 'bg-slate-200 text-slate-800 border border-slate-300/70', cards: [] },
     { key: 'proses', baseTitle: 'Sedang Dikerjakan', headerClass: 'bg-blue-100 text-blue-800 border border-blue-200/80', cards: [] },
@@ -1333,15 +1408,19 @@ function buildSyncedPdfKanbanColumns(filters = null) {
     const costLabel = costNum > 0 ? `Biaya: Rp ${costNum.toLocaleString('id-ID')}` : (colIdx === 3 ? 'Selesai & Terverifikasi' : 'Menunggu Estimasi / Proses');
 
     const reporterLabel = t.reporter || 'Staf Sarpras';
+    const resolvedItem = resolveTicketItem(t);
+    const resolvedAssetLabel = resolvedItem.key.startsWith('id:') || resolvedItem.key.startsWith('kode:')
+      ? resolvedItem.label
+      : '';
     const assetBadge = t.asset_nama
       ? `${t.asset_kode ? t.asset_kode + ' • ' : ''}${t.asset_nama}`
-      : '';
+      : resolvedAssetLabel;
     cols[colIdx].cards.push({
       id,
       dbId: t.id,
       assetId: t.asset_id || null,
       assetKode: t.asset_kode || '',
-      assetNama: t.asset_nama || '',
+      assetNama: t.asset_nama || resolvedAssetLabel,
       assetBadge,
       rawStatus: st,
       colKey: cols[colIdx].key,
@@ -1387,7 +1466,7 @@ function buildSyncedPdfKanbanColumns(filters = null) {
   return cols;
 }
 
-let pdfFilterState = { q: '', month: 'all' };
+let pdfFilterState = { q: '', month: 'all', asset: 'all' };
 
 function getFilteredPdfKanbanColumns() {
   return buildSyncedPdfKanbanColumns(pdfFilterState);
@@ -1401,9 +1480,10 @@ function exportTicketsCSV() {
       colTitle: col.baseTitle
     }))
   );
-  const headers = ['ID TIKET', 'JUDUL PERBAIKAN', 'LOKASI', 'PRIORITAS', 'TEKNISI PIC', 'ESTIMASI BIAYA (RP)', 'TAHAPAN STATUS'];
+  const headers = ['ID TIKET', 'BARANG / ASET', 'JUDUL PERBAIKAN', 'LOKASI', 'PRIORITAS', 'TEKNISI PIC', 'ESTIMASI BIAYA (RP)', 'TAHAPAN STATUS'];
   const rows = allCards.map(c => [
     `"${String(c.id || '').replace(/"/g, '""')}"`,
+    `"${String(c.assetNama || c.assetBadge || '').replace(/"/g, '""')}"`,
     `"${String(c.title || '').replace(/"/g, '""')}"`,
     `"${String(c.location || c.meta || '').replace(/"/g, '""')}"`,
     `"${String(c.priority || '').replace(/"/g, '""')}"`,
@@ -2048,6 +2128,13 @@ function renderPdfTiketView() {
 
   const canManage = typeof hasPermission === 'function' ? hasPermission('maintenance:manage') : true;
   const monthOptions = getTicketMonthOptions(backendRawTickets);
+  const itemOptions = getTicketItemOptions(backendRawTickets);
+  if (pdfFilterState.asset !== 'all' && !itemOptions.some(o => o.value === pdfFilterState.asset)) {
+    pdfFilterState.asset = 'all';
+  }
+  if (pdfFilterState.month !== 'all' && !monthOptions.some(o => o.value === pdfFilterState.month)) {
+    pdfFilterState.month = 'all';
+  }
 
   root.innerHTML = `
     <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6">
@@ -2075,6 +2162,14 @@ function renderPdfTiketView() {
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input id="pdf-ticket-search" type="text" value="${escapeTicketHtml(pdfFilterState.q)}" oninput="applyPdfFilters()" placeholder="Cari kode tiket, barang rusak, lokasi, teknisi..." class="w-full h-9 rounded-lg bg-[#f8fafc] border border-slate-200 pl-9 pr-3 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400">
         </label>
+        <div class="relative min-w-[190px] max-w-[260px]">
+          <i data-lucide="package" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <select id="pdf-ticket-asset" onchange="applyPdfFilters()" class="appearance-none w-full h-9 pl-9 pr-8 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer">
+            <option value="all">Semua Barang</option>
+            ${itemOptions.map(o => `<option value="${escapeTicketHtml(o.value)}" ${pdfFilterState.asset === o.value ? 'selected' : ''}>${escapeTicketHtml(o.label)}</option>`).join('')}
+          </select>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
         <div class="relative">
           <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <select id="pdf-ticket-month" onchange="applyPdfFilters()" class="appearance-none h-9 pl-9 pr-8 rounded-lg bg-[#f8fafc] border border-slate-200 text-xs text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer">
@@ -2149,16 +2244,23 @@ function renderPdfBoardArea() {
 window.applyPdfFilters = function() {
   const qEl = document.getElementById('pdf-ticket-search');
   const mEl = document.getElementById('pdf-ticket-month');
-  pdfFilterState = { q: qEl ? qEl.value : '', month: mEl ? mEl.value : 'all' };
+  const aEl = document.getElementById('pdf-ticket-asset');
+  pdfFilterState = {
+    q: qEl ? qEl.value : '',
+    month: mEl ? mEl.value : 'all',
+    asset: aEl ? aEl.value : 'all'
+  };
   renderPdfBoardArea();
 };
 
 window.resetPdfFilters = function() {
-  pdfFilterState = { q: '', month: 'all' };
+  pdfFilterState = { q: '', month: 'all', asset: 'all' };
   const qEl = document.getElementById('pdf-ticket-search');
   const mEl = document.getElementById('pdf-ticket-month');
+  const aEl = document.getElementById('pdf-ticket-asset');
   if (qEl) qEl.value = '';
   if (mEl) mEl.value = 'all';
+  if (aEl) aEl.value = 'all';
   renderPdfBoardArea();
 };
 
@@ -2169,6 +2271,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   renderPdfTiketView();
   Promise.all([loadTicketReferenceData(), loadTicketsFromBackend()]).then(() => {
+    // Render ulang setelah katalog aset termuat agar label filter barang lebih akurat.
+    renderPdfTiketView();
     const currUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
     const params = new URLSearchParams(window.location.search);
     const preAsset = params.get('asset_kode') || '';

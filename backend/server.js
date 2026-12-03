@@ -7,11 +7,13 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const { execFile } = require('child_process');
 const { db, seedData } = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const ROOT_DIR = path.resolve(__dirname, '..');
+const PHP_BIN = process.env.PHP_BIN || 'php';
 
 // Middlewares
 app.use(cors());
@@ -79,6 +81,14 @@ app.post('/api/auth/login', (req, res) => {
 
   logActivity(user.nama, 'Login', `Pengguna login sebagai ${user.role}`);
   res.json({ success: true, message: `Selamat datang, ${user.nama}!`, user });
+});
+
+app.get('/logout', (req, res) => {
+  res.redirect(302, '/login');
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  res.json({ success: true, message: 'Session login berhasil diakhiri.' });
 });
 
 app.post('/api/auth/register', (req, res) => {
@@ -1202,28 +1212,116 @@ app.post('/api/activity-logs', (req, res) => {
   res.status(201).json({ success: true, message: 'Log aktivitas tercatat.' });
 });
 
-// ===================== STATIC FILES & FALLBACKS ===================== //
+// ===================== STATIC FILES & CLEAN URL ROUTING ===================== //
 
-// Root redirect ke pages/login.html
-app.get('/', (req, res) => {
-  res.redirect('/pages/login.html');
-});
-
-// Static assets
-app.use(express.static(ROOT_DIR));
-
-// Fallback untuk file HTML di root
-app.get('/:page.html', (req, res, next) => {
-  const target = path.join(ROOT_DIR, 'pages', `${req.params.page}.html`);
-  if (fs.existsSync(target)) {
-    return res.redirect(`/pages/${req.params.page}.html`);
+// Normalize trailing slashes so relative links keep working
+app.use((req, res, next) => {
+  if (req.path !== '/' && req.path.endsWith('/')) {
+    const queryIndex = req.originalUrl.indexOf('?');
+    const query = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';
+    return res.redirect(301, req.path.replace(/\/+$/, '') + query);
   }
   next();
 });
 
+// Root redirect ke halaman login clean URL
+app.get('/', (req, res) => {
+  res.redirect('/login');
+});
+
+// Redirect URL .html lama ke clean URL
+app.get('/index.html', (req, res) => {
+  res.redirect(301, '/dashboard');
+});
+
+app.get('/pages/index.html', (req, res) => {
+  res.redirect(301, '/dashboard');
+});
+
+app.get('/index', (req, res) => {
+  res.redirect(301, '/dashboard');
+});
+
+app.get('/:page.html', (req, res) => {
+  res.redirect(301, `/${req.params.page}`);
+});
+
+app.get('/pages/:page.html', (req, res) => {
+  res.redirect(301, `/${req.params.page}`);
+});
+
+// Redirect direct .php page files to clean URLs
+app.get('/index.php', (req, res) => {
+  res.redirect(301, '/dashboard');
+});
+
+app.get('/pages/index.php', (req, res) => {
+  res.redirect(301, '/dashboard');
+});
+
+app.get('/:page.php', (req, res) => {
+  res.redirect(301, `/${req.params.page}`);
+});
+
+app.get('/pages/:page.php', (req, res) => {
+  res.redirect(301, `/${req.params.page}`);
+});
+
+// Render halaman PHP lewat CLI agar Express tidak mengirim source PHP mentah.
+function renderPhpPage(target, req, res) {
+  const queryIndex = req.originalUrl.indexOf('?');
+  const query = queryIndex >= 0 ? req.originalUrl.slice(queryIndex + 1) : '';
+  const env = {
+    ...process.env,
+    DOCUMENT_ROOT: ROOT_DIR,
+    SCRIPT_FILENAME: target,
+    SCRIPT_NAME: req.path,
+    PHP_SELF: req.path,
+    REQUEST_METHOD: req.method,
+    REQUEST_URI: req.originalUrl,
+    QUERY_STRING: query,
+    SERVER_PROTOCOL: `HTTP/${req.httpVersion}`,
+    HTTP_HOST: req.headers.host || '',
+    REMOTE_ADDR: req.ip || ''
+  };
+
+  execFile(PHP_BIN, ['-f', target], {
+    cwd: ROOT_DIR,
+    env,
+    timeout: 15000,
+    maxBuffer: 10 * 1024 * 1024
+  }, (err, stdout, stderr) => {
+    if (err) {
+      console.error('[SIMAS] PHP page render failed:', stderr || err.message);
+      return res.status(500).type('text').send('Gagal merender halaman PHP. Gunakan PHP built-in server atau periksa konfigurasi PHP.');
+    }
+    res.type('html').send(stdout);
+  });
+}
+
+// Clean URL -> halaman PHP di folder pages/
+app.get('/:page', (req, res, next) => {
+  const page = req.params.page;
+  const file = page === 'dashboard' || page === 'index' ? 'index' : page;
+
+  if (!/^[a-zA-Z0-9_-]+$/.test(page)) {
+    return next();
+  }
+
+  const target = path.join(ROOT_DIR, 'pages', `${file}.php`);
+  if (fs.existsSync(target)) {
+    return renderPhpPage(target, req, res);
+  }
+
+  next();
+});
+
+// Static assets (CSS, JS, Images, Assets)
+app.use(express.static(ROOT_DIR, { index: false }));
+
 // Start Express Server
 const server = app.listen(PORT, () => {
-  console.log(`[SIMAS Backend & Frontend] Berjalan di http://localhost:${PORT}/ (Redirects to /pages/login.html)`);
+  console.log(`[SIMAS Backend & Frontend] Berjalan di http://localhost:${PORT}/ (Redirects to /login)`);
 });
 
 module.exports = { app, server };

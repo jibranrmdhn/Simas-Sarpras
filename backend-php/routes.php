@@ -5,6 +5,7 @@
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/session.php';
 
 sendCorsHeaders();
 
@@ -26,43 +27,39 @@ if ($path === '/api/auth/login' && $method === 'POST') {
     $username = trim($body['username'] ?? '');
     $password = trim($body['password'] ?? '');
 
-    if (empty($username) || empty($password)) {
-        jsonResponse(['success' => false, 'message' => 'Username dan kata sandi wajib diisi.'], 400);
-    }
+    $auth = simas_authenticate($username, $password);
 
-    $stmt = $pdo->prepare("
-        SELECT id, username, nama, nip, email, unit, account_type, role, status, rejection_reason, avatar, created_at 
-        FROM users 
-        WHERE (LOWER(username) = LOWER(?) OR nip = ? OR LOWER(email) = LOWER(?)) 
-          AND password = ?
-    ");
-    $stmt->execute([$username, $username, $username, $password]);
-    $user = $stmt->fetch();
-
-    if (!$user) {
-        jsonResponse(['success' => false, 'message' => 'Username/NIP atau kata sandi tidak cocok.'], 401);
-    }
-
-    $accountStatus = strtolower($user['status'] ?? 'active');
-    if ($accountStatus === 'pending') {
-        jsonResponse([
+    if (!$auth['success']) {
+        $payload = [
             'success' => false,
-            'code' => 'ACCOUNT_PENDING',
-            'message' => 'Akun Anda sedang menunggu persetujuan (ACC) dari Admin Sarpras. Silakan tunggu konfirmasi Administrator.'
-        ], 403);
+            'message' => $auth['message'] ?? 'Login gagal.',
+        ];
+
+        if (!empty($auth['code'])) {
+            $payload['code'] = $auth['code'];
+        }
+
+        jsonResponse($payload, (int)($auth['status'] ?? 401));
     }
 
-    if ($accountStatus === 'rejected') {
-        $reasonText = !empty($user['rejection_reason']) ? " Alasan: {$user['rejection_reason']}" : '';
-        jsonResponse([
-            'success' => false,
-            'code' => 'ACCOUNT_REJECTED',
-            'message' => "Pendaftaran akun Anda ditolak oleh Admin Sarpras.{$reasonText}"
-        ], 403);
-    }
-
-    logActivity($pdo, $user['nama'], 'Login', "Pengguna login sebagai {$user['role']}");
+    $user = $auth['user'];
+    simas_set_session_user($user);
     jsonResponse(['success' => true, 'message' => "Selamat datang, {$user['nama']}!", 'user' => $user]);
+}
+
+if ($path === '/api/auth/session' && $method === 'GET') {
+    $sessionUser = simas_current_user();
+
+    if ($sessionUser === null) {
+        jsonResponse(['success' => false, 'message' => 'Belum ada session login aktif.'], 401);
+    }
+
+    jsonResponse(['success' => true, 'user' => $sessionUser]);
+}
+
+if ($path === '/api/auth/logout' && in_array($method, ['GET', 'POST'], true)) {
+    simas_logout();
+    jsonResponse(['success' => true, 'message' => 'Session login berhasil diakhiri.']);
 }
 
 if ($path === '/api/auth/register' && $method === 'POST') {
@@ -376,6 +373,15 @@ if ($path === '/api/assets' && $method === 'GET') {
     $stmt = $pdo->prepare($query);
     $stmt->execute($params);
     $allAssets = $stmt->fetchAll();
+    foreach ($allAssets as &$assetRow) {
+        $assetRow['jumlah'] = normalizeAssetJumlah($assetRow['jumlah'] ?? 1);
+        $assetRow['units'] = getAssetUnitsWithAvailability($pdo, (int)$assetRow['id']);
+        $assetRow['unit_total'] = count($assetRow['units']);
+        $assetRow['unit_tersedia'] = count(array_filter($assetRow['units'], function ($u) {
+            return $u['status'] === 'Tersedia';
+        }));
+    }
+    unset($assetRow);
     $total = count($allAssets);
 
     $pagedData = $allAssets;
@@ -404,10 +410,11 @@ if ($path === '/api/assets' && $method === 'POST') {
     $generatedKode = $body['kode'] ?? ('AST-' . mt_rand(1000, 9999));
     $defaultFoto = $body['foto'] ?? '../assets/laptop.jpg';
     $serial = $body['serial'] ?? ('SN-' . substr((string)time(), -6));
+    $jumlah = normalizeAssetJumlah($body['jumlah'] ?? 1);
 
     $stmt = $pdo->prepare("
-        INSERT INTO assets (nup, nama, kode, kategori_id, kategori_nama, lokasi, gedung, pic, pic_nip, kondisi, status, tahun, nilai, foto, serial, desc)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO assets (nup, nama, kode, kategori_id, kategori_nama, lokasi, gedung, pic, pic_nip, kondisi, status, tahun, nilai, foto, serial, desc, jumlah)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ");
     $stmt->execute([
         $generatedNup,
@@ -425,15 +432,19 @@ if ($path === '/api/assets' && $method === 'POST') {
         (int)($body['nilai'] ?? 0),
         $defaultFoto,
         $serial,
-        $body['desc'] ?? ''
+        $body['desc'] ?? '',
+        $jumlah
     ]);
 
     $newId = (int)$pdo->lastInsertId();
     $fetch = $pdo->prepare("SELECT * FROM assets WHERE id = ?");
     $fetch->execute([$newId]);
     $newAsset = $fetch->fetch();
+    ensureAssetUnits($pdo, $newAsset);
+    $newAsset['jumlah'] = normalizeAssetJumlah($newAsset['jumlah'] ?? 1);
+    $newAsset['units'] = getAssetUnitsWithAvailability($pdo, $newId);
 
-    logActivity($pdo, 'Admin/Petugas', 'Tambah Aset', "Menambahkan aset: {$nama} ({$generatedNup})");
+    logActivity($pdo, 'Admin/Petugas', 'Tambah Aset', "Menambahkan aset: {$nama} ({$generatedNup}) dengan {$jumlah} unit");
     jsonResponse(['success' => true, 'message' => 'Aset berhasil didaftarkan ke inventaris.', 'data' => $newAsset], 201);
 }
 
@@ -447,6 +458,8 @@ if (preg_match('#^/api/assets/(\d+)$#', $path, $matches)) {
         if (!$asset) {
             jsonResponse(['success' => false, 'message' => 'Aset tidak ditemukan.'], 404);
         }
+        $asset['jumlah'] = normalizeAssetJumlah($asset['jumlah'] ?? 1);
+        $asset['units'] = getAssetUnitsWithAvailability($pdo, $id);
         jsonResponse(['success' => true, 'data' => $asset]);
     }
 
@@ -465,9 +478,29 @@ if (preg_match('#^/api/assets/(\d+)$#', $path, $matches)) {
             $updates[$f] = array_key_exists($f, $body) ? $body[$f] : $asset[$f];
         }
 
+        $newJumlah = array_key_exists('jumlah', $body)
+            ? normalizeAssetJumlah($body['jumlah'])
+            : normalizeAssetJumlah($asset['jumlah'] ?? 1);
+
+        // Jangan izinkan jumlah unit turun di bawah unit yang sedang dipinjam.
+        $activeUnitStmt = $pdo->prepare("
+            SELECT COUNT(DISTINCT unit_id) FROM loans
+            WHERE asset_id = ?
+              AND unit_id IS NOT NULL
+              AND LOWER(status) IN (" . activeLoanStatusesSql() . ")
+        ");
+        $activeUnitStmt->execute([$id]);
+        $activeUnitCount = (int)$activeUnitStmt->fetchColumn();
+        if ($newJumlah < $activeUnitCount) {
+            jsonResponse([
+                'success' => false,
+                'message' => "Jumlah unit tidak boleh kurang dari {$activeUnitCount} unit yang sedang dipinjam."
+            ], 400);
+        }
+
         $updateStmt = $pdo->prepare("
             UPDATE assets 
-            SET nama = ?, kode = ?, kategori_id = ?, kategori_nama = ?, lokasi = ?, gedung = ?, pic = ?, pic_nip = ?, kondisi = ?, status = ?, tahun = ?, nilai = ?, foto = ?, serial = ?, desc = ?, updated_at = CURRENT_TIMESTAMP
+            SET nama = ?, kode = ?, kategori_id = ?, kategori_nama = ?, lokasi = ?, gedung = ?, pic = ?, pic_nip = ?, kondisi = ?, status = ?, tahun = ?, nilai = ?, foto = ?, serial = ?, desc = ?, jumlah = ?, updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
         ");
         $updateStmt->execute([
@@ -486,12 +519,36 @@ if (preg_match('#^/api/assets/(\d+)$#', $path, $matches)) {
             $updates['foto'],
             $updates['serial'],
             $updates['desc'],
+            $newJumlah,
             $id
         ]);
 
         $fetch = $pdo->prepare("SELECT * FROM assets WHERE id = ?");
         $fetch->execute([$id]);
         $updatedAsset = $fetch->fetch();
+        ensureAssetUnits($pdo, $updatedAsset);
+
+        // Sinkronkan status unit saat aset ditandai perawatan atau kembali tersedia.
+        $newStatus = strtolower((string)($updatedAsset['status'] ?? ''));
+        if ($newStatus === 'perawatan') {
+            $pdo->prepare("
+                UPDATE asset_units SET status = 'Perawatan'
+                WHERE asset_id = ? AND LOWER(status) != 'dipinjam'
+            ")->execute([$id]);
+        } elseif ($newStatus === 'tersedia') {
+            $pdo->prepare("
+                UPDATE asset_units SET status = 'Tersedia'
+                WHERE asset_id = ? AND LOWER(status) = 'perawatan'
+            ")->execute([$id]);
+        }
+
+        refreshAssetUnitStatuses($pdo, $id);
+        refreshAssetStatus($pdo, $id);
+
+        $fetch->execute([$id]);
+        $updatedAsset = $fetch->fetch();
+        $updatedAsset['jumlah'] = normalizeAssetJumlah($updatedAsset['jumlah'] ?? 1);
+        $updatedAsset['units'] = getAssetUnitsWithAvailability($pdo, $id);
 
         logActivity($pdo, 'Admin/Petugas', 'Ubah Aset', "Memperbarui data aset: {$updates['nama']} (ID {$id})");
         jsonResponse(['success' => true, 'message' => 'Data aset berhasil diperbarui.', 'data' => $updatedAsset]);
@@ -835,15 +892,59 @@ if ($path === '/api/loans' && $method === 'GET') {
 
 if ($path === '/api/loans' && $method === 'POST') {
     $body = getJsonInput();
-    $assetId = $body['asset_id'] ?? null;
-
+    $assetId = !empty($body['asset_id']) ? (int)$body['asset_id'] : null;
     $assetName = $body['asset_nama'] ?? 'Aset Sarpras';
+    $unit = null;
+
     if ($assetId) {
-        $astStmt = $pdo->prepare("SELECT nama FROM assets WHERE id = ?");
-        $astStmt->execute([(int)$assetId]);
-        $ast = $astStmt->fetch();
-        if ($ast) {
-            $assetName = $ast['nama'];
+        $astStmt = $pdo->prepare("SELECT * FROM assets WHERE id = ?");
+        $astStmt->execute([$assetId]);
+        $asset = $astStmt->fetch();
+        if (!$asset) {
+            jsonResponse(['success' => false, 'message' => 'Aset yang dipilih tidak ditemukan.'], 404);
+        }
+        $assetName = $asset['nama'];
+        refreshAssetUnitStatuses($pdo, $assetId);
+
+        $requestedUnitId = (int)($body['unit_id'] ?? 0);
+        $requestedUnitKode = trim((string)($body['unit_kode'] ?? ''));
+
+        if ($requestedUnitId > 0 || $requestedUnitKode !== '') {
+            if ($requestedUnitId > 0) {
+                $unitStmt = $pdo->prepare("SELECT * FROM asset_units WHERE id = ? AND asset_id = ?");
+                $unitStmt->execute([$requestedUnitId, $assetId]);
+            } else {
+                $unitStmt = $pdo->prepare("SELECT * FROM asset_units WHERE unit_kode = ? AND asset_id = ?");
+                $unitStmt->execute([$requestedUnitKode, $assetId]);
+            }
+            $unit = $unitStmt->fetch();
+            if (!$unit) {
+                jsonResponse([
+                    'success' => false,
+                    'message' => 'Unit aset yang dipilih tidak ditemukan pada barang ini.'
+                ], 400);
+            }
+            if (strtolower((string)$unit['status']) === 'perawatan') {
+                jsonResponse([
+                    'success' => false,
+                    'message' => "Unit {$unit['unit_kode']} sedang dalam perawatan dan belum dapat dipinjam."
+                ], 409);
+            }
+            $conflict = findActiveLoanForUnit($pdo, (int)$unit['id']);
+            if ($conflict) {
+                jsonResponse([
+                    'success' => false,
+                    'message' => "Unit {$unit['unit_kode']} sudah dipinjam oleh {$conflict['peminjam_nama']} ({$conflict['kode']}). Silakan pilih unit lain yang masih tersedia."
+                ], 409);
+            }
+        } else {
+            $unit = findAvailableAssetUnit($pdo, $assetId);
+            if (!$unit) {
+                jsonResponse([
+                    'success' => false,
+                    'message' => "Semua unit {$assetName} sedang dipinjam atau dalam perawatan. Pilih barang lain atau tunggu unit dikembalikan."
+                ], 409);
+            }
         }
     }
 
@@ -855,30 +956,54 @@ if ($path === '/api/loans' && $method === 'POST') {
     $tglPinjam = $body['tgl_pinjam'] ?? date('Y-m-d');
     $tglKembali = $body['tgl_kembali'] ?? date('Y-m-d', strtotime('+7 days'));
 
-    $stmt = $pdo->prepare("
-        INSERT INTO loans (kode, asset_id, asset_nama, user_id, peminjam_nama, peminjam_nip, keperluan, tgl_pinjam, tgl_kembali, status, catatan)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ");
-    $stmt->execute([
-        $loanKode,
-        $assetId ? (int)$assetId : null,
-        $assetName,
-        $userId,
-        $peminjamNama,
-        $peminjamNip,
-        $keperluan,
-        $tglPinjam,
-        $tglKembali,
-        'Menunggu Approval',
-        'Menunggu otorisasi pimpinan / petugas'
-    ]);
+    $unitId = $unit ? (int)$unit['id'] : null;
+    $unitNo = $unit ? (int)$unit['unit_no'] : null;
+    $unitKode = $unit ? $unit['unit_kode'] : null;
+
+    try {
+        $stmt = $pdo->prepare("
+            INSERT INTO loans (kode, asset_id, asset_nama, unit_id, unit_no, unit_kode, user_id, peminjam_nama, peminjam_nip, keperluan, tgl_pinjam, tgl_kembali, status, catatan)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $stmt->execute([
+            $loanKode,
+            $assetId,
+            $assetName,
+            $unitId,
+            $unitNo,
+            $unitKode,
+            $userId,
+            $peminjamNama,
+            $peminjamNip,
+            $keperluan,
+            $tglPinjam,
+            $tglKembali,
+            'Menunggu Approval',
+            'Menunggu otorisasi pimpinan / petugas'
+        ]);
+    } catch (PDOException $e) {
+        if (stripos($e->getMessage(), 'UNIQUE') !== false || stripos($e->getMessage(), 'idx_loans_active_unit') !== false) {
+            jsonResponse([
+                'success' => false,
+                'message' => 'Unit tersebut baru saja dipinjam oleh pengguna lain. Silakan pilih unit lain yang masih tersedia.'
+            ], 409);
+        }
+        throw $e;
+    }
 
     $newId = (int)$pdo->lastInsertId();
-    logActivity($pdo, $peminjamNama, 'Ajukan Pinjaman', "Mengajukan peminjaman: {$assetName} ({$loanKode})");
+    $unitInfo = $unitKode ? " (unit {$unitNo} • {$unitKode})" : '';
+    logActivity($pdo, $peminjamNama, 'Ajukan Pinjaman', "Mengajukan peminjaman: {$assetName}{$unitInfo} ({$loanKode})");
     jsonResponse([
         'success' => true,
         'message' => "Permohonan peminjaman {$loanKode} berhasil dikirim!",
-        'data' => ['id' => $newId, 'kode' => $loanKode]
+        'data' => [
+            'id' => $newId,
+            'kode' => $loanKode,
+            'unit_id' => $unitId,
+            'unit_no' => $unitNo,
+            'unit_kode' => $unitKode
+        ]
     ], 201);
 }
 
@@ -894,6 +1019,61 @@ if (preg_match('#^/api/loans/(\d+)/approve$#', $path, $matches) && $method === '
         jsonResponse(['success' => false, 'message' => 'Data pinjaman tidak ditemukan.'], 404);
     }
 
+    $unit = null;
+    if (!empty($loan['unit_id'])) {
+        $unitStmt = $pdo->prepare("SELECT * FROM asset_units WHERE id = ?");
+        $unitStmt->execute([(int)$loan['unit_id']]);
+        $unit = $unitStmt->fetch();
+        if (!$unit) {
+            jsonResponse([
+                'success' => false,
+                'message' => 'Unit aset untuk pinjaman ini tidak ditemukan lagi. Silakan hubungi admin inventaris.'
+            ], 409);
+        }
+        if (strtolower((string)$unit['status']) === 'perawatan') {
+            jsonResponse([
+                'success' => false,
+                'message' => "Unit {$unit['unit_kode']} sedang dalam perawatan sehingga pinjaman tidak dapat disetujui."
+            ], 409);
+        }
+        $conflict = findActiveLoanForUnit($pdo, (int)$unit['id'], $id);
+        if ($conflict) {
+            jsonResponse([
+                'success' => false,
+                'message' => "Unit {$unit['unit_kode']} sudah dipinjam oleh {$conflict['peminjam_nama']} ({$conflict['kode']}). Pinjaman ini tidak dapat disetujui."
+            ], 409);
+        }
+    } elseif (!empty($loan['asset_id'])) {
+        // Pinjaman lama belum punya unit; carikan unit yang masih bebas.
+        assignLegacyLoansToUnits($pdo, (int)$loan['asset_id']);
+        $stmt->execute([$id]);
+        $loan = $stmt->fetch();
+
+        if (empty($loan['unit_id'])) {
+            $availableUnit = findAvailableAssetUnit($pdo, (int)$loan['asset_id']);
+            if (!$availableUnit) {
+                jsonResponse([
+                    'success' => false,
+                    'message' => "Tidak ada unit {$loan['asset_nama']} yang tersedia untuk disetujui. Semua unit sedang dipinjam atau dalam perawatan."
+                ], 409);
+            }
+            $pdo->prepare("UPDATE loans SET unit_id = ?, unit_no = ?, unit_kode = ? WHERE id = ?")
+                ->execute([
+                    (int)$availableUnit['id'],
+                    (int)$availableUnit['unit_no'],
+                    $availableUnit['unit_kode'],
+                    $id
+                ]);
+            $unitStmt = $pdo->prepare("SELECT * FROM asset_units WHERE id = ?");
+            $unitStmt->execute([(int)$availableUnit['id']]);
+            $unit = $unitStmt->fetch();
+        } else {
+            $unitStmt = $pdo->prepare("SELECT * FROM asset_units WHERE id = ?");
+            $unitStmt->execute([(int)$loan['unit_id']]);
+            $unit = $unitStmt->fetch();
+        }
+    }
+
     $update = $pdo->prepare("
         UPDATE loans 
         SET status = 'Aktif', approved_by = ?, approved_at = CURRENT_TIMESTAMP
@@ -901,11 +1081,16 @@ if (preg_match('#^/api/loans/(\d+)/approve$#', $path, $matches) && $method === '
     ");
     $update->execute([$approvedBy, $id]);
 
+    if ($unit) {
+        $pdo->prepare("UPDATE asset_units SET status = 'Dipinjam' WHERE id = ?")->execute([(int)$unit['id']]);
+    }
     if (!empty($loan['asset_id'])) {
-        $pdo->prepare("UPDATE assets SET status = 'Dipinjam' WHERE id = ?")->execute([(int)$loan['asset_id']]);
+        refreshAssetUnitStatuses($pdo, (int)$loan['asset_id']);
+        refreshAssetStatus($pdo, (int)$loan['asset_id']);
     }
 
-    logActivity($pdo, $approvedBy, 'Setujui Peminjaman', "Menyetujui peminjaman {$loan['kode']}");
+    $unitInfo = !empty($loan['unit_kode']) ? " unit {$loan['unit_no']} ({$loan['unit_kode']})" : '';
+    logActivity($pdo, $approvedBy, 'Setujui Peminjaman', "Menyetujui peminjaman {$loan['kode']}{$unitInfo}");
     jsonResponse(['success' => true, 'message' => "Peminjaman {$loan['kode']} berhasil disetujui!"]);
 }
 
@@ -929,6 +1114,11 @@ if (preg_match('#^/api/loans/(\d+)/reject$#', $path, $matches) && $method === 'P
     ");
     $update->execute([$reason, $id]);
 
+    if (!empty($loan['asset_id'])) {
+        refreshAssetUnitStatuses($pdo, (int)$loan['asset_id']);
+        refreshAssetStatus($pdo, (int)$loan['asset_id']);
+    }
+
     logActivity($pdo, $rejectedBy, 'Tolak Peminjaman', "Menolak peminjaman {$loan['kode']}: {$reason}");
     jsonResponse(['success' => true, 'message' => "Peminjaman {$loan['kode']} telah ditolak."]);
 }
@@ -943,11 +1133,21 @@ if (preg_match('#^/api/loans/(\d+)/return$#', $path, $matches) && $method === 'P
     }
 
     $pdo->prepare("UPDATE loans SET status = 'Selesai' WHERE id = ?")->execute([$id]);
+
+    if (!empty($loan['unit_id'])) {
+        $pdo->prepare("
+            UPDATE asset_units
+            SET status = CASE WHEN LOWER(status) = 'perawatan' THEN status ELSE 'Tersedia' END
+            WHERE id = ?
+        ")->execute([(int)$loan['unit_id']]);
+    }
     if (!empty($loan['asset_id'])) {
-        $pdo->prepare("UPDATE assets SET status = 'Tersedia' WHERE id = ?")->execute([(int)$loan['asset_id']]);
+        refreshAssetUnitStatuses($pdo, (int)$loan['asset_id']);
+        refreshAssetStatus($pdo, (int)$loan['asset_id']);
     }
 
-    logActivity($pdo, $loan['peminjam_nama'], 'Pengembalian Aset', "Aset {$loan['asset_nama']} ({$loan['kode']}) telah dikembalikan.");
+    $unitInfo = !empty($loan['unit_kode']) ? " unit {$loan['unit_no']} ({$loan['unit_kode']})" : '';
+    logActivity($pdo, $loan['peminjam_nama'], 'Pengembalian Aset', "Aset {$loan['asset_nama']}{$unitInfo} ({$loan['kode']}) telah dikembalikan.");
     jsonResponse(['success' => true, 'message' => "Pengembalian aset {$loan['asset_nama']} berhasil dicatat!"]);
 }
 
@@ -1000,6 +1200,11 @@ if (preg_match('#^/api/loans/(\d+)$#', $path, $matches) && $method === 'PUT') {
         WHERE id = ?
     ");
     $update->execute([$newTglPinjam, $newTglKembali, $newKeperluan, $newStatus, $id]);
+
+    if (!empty($loan['asset_id'])) {
+        refreshAssetUnitStatuses($pdo, (int)$loan['asset_id']);
+        refreshAssetStatus($pdo, (int)$loan['asset_id']);
+    }
 
     logActivity($pdo, 'Petugas Sarpras', 'Ubah Jadwal Peminjaman', "Memperbarui jadwal pinjaman {$loan['kode']}: {$newTglPinjam} s/d {$newTglKembali}");
 
@@ -1067,10 +1272,11 @@ if ($path === '/api/tickets' && $method === 'POST') {
 
     $kode = 'TKT-0' . mt_rand(100, 899);
     $cost = (int)($body['cost'] ?? 0);
+    $assetId = !empty($body['asset_id']) ? (int)$body['asset_id'] : null;
 
     $stmt = $pdo->prepare("
-        INSERT INTO tickets (kode, title, location, gedung, priority, category, reporter, tech_name, status, desc, cost)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO tickets (kode, title, location, gedung, priority, category, reporter, tech_name, status, desc, cost, asset_id, asset_kode, asset_nama, target_type)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ");
     $stmt->execute([
         $kode,
@@ -1083,7 +1289,11 @@ if ($path === '/api/tickets' && $method === 'POST') {
         $body['tech_name'] ?? 'Joko Supriyanto',
         'baru',
         $body['desc'] ?? '',
-        $cost
+        $cost,
+        $assetId,
+        trim((string)($body['asset_kode'] ?? '')),
+        trim((string)($body['asset_nama'] ?? '')),
+        $body['target_type'] ?? 'aset'
     ]);
 
     $newId = (int)$pdo->lastInsertId();
@@ -1361,6 +1571,7 @@ if ($path === '/api/backup' && $method === 'GET') {
         'locations' => $pdo->query("SELECT * FROM locations")->fetchAll(),
         'employees' => $pdo->query("SELECT * FROM employees")->fetchAll(),
         'assets' => $pdo->query("SELECT * FROM assets")->fetchAll(),
+        'asset_units' => $pdo->query("SELECT * FROM asset_units")->fetchAll(),
         'loans' => $pdo->query("SELECT * FROM loans")->fetchAll(),
         'approvals' => $pdo->query("SELECT * FROM approvals")->fetchAll(),
         'tickets' => $pdo->query("SELECT * FROM tickets")->fetchAll(),
@@ -1383,6 +1594,7 @@ if ($path === '/api/reset-all' && $method === 'POST') {
         DELETE FROM tickets;
         DELETE FROM approvals;
         DELETE FROM loans;
+        DELETE FROM asset_units;
         DELETE FROM assets;
         DELETE FROM employees;
         DELETE FROM locations;
@@ -1393,6 +1605,7 @@ if ($path === '/api/reset-all' && $method === 'POST') {
     ");
 
     seedData($pdo);
+    backfillAssetUnits($pdo);
     logActivity($pdo, 'Admin', 'Reset Database', 'Seluruh database direset ke data pabrik.');
     jsonResponse(['success' => true, 'message' => 'Seluruh database berhasil direset ke setelan awal!']);
 }

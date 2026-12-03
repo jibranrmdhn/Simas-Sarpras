@@ -1,4 +1,7 @@
-<!DOCTYPE html>
+<?php
+$simasPage = 'login';
+require __DIR__ . '/../partials/page-bootstrap.php';
+?><!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -588,7 +591,7 @@
             roleLabel: typeof getRoleLabel === 'function' ? getRoleLabel(data.user.role) : data.user.role
           };
           setCurrentUser(userSession);
-          window.location.href = 'index.html';
+          window.location.href = 'dashboard';
           return;
         }
 
@@ -600,7 +603,7 @@
       } catch (networkErr) {
         const res = login(u, p);
         if (res.success) {
-          window.location.href = 'index.html';
+          window.location.href = 'dashboard';
           return;
         }
         showLoginError(res.message);

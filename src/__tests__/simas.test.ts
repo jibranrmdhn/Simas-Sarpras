@@ -21,20 +21,20 @@ test('SIMAS Core Module & File Integrity Checks', () => {
     'js/mutasi.js',
     'js/stock.js',
     'js/laporan.js',
-    'pages/login.html',
-    'pages/index.html',
-    'pages/aset.html',
-    'pages/gedung.html',
-    'pages/peminjaman.html',
-    'pages/antrean.html',
-    'pages/tiket.html',
-    'pages/mutasi.html',
-    'pages/stock.html',
-    'pages/laporan.html',
-    'pages/kategori.html',
-    'pages/pegawai.html',
-    'pages/pengguna.html',
-    'pages/pengaturan.html'
+    'pages/login.php',
+    'pages/index.php',
+    'pages/aset.php',
+    'pages/gedung.php',
+    'pages/peminjaman.php',
+    'pages/antrean.php',
+    'pages/tiket.php',
+    'pages/mutasi.php',
+    'pages/stock.php',
+    'pages/laporan.php',
+    'pages/kategori.php',
+    'pages/pegawai.php',
+    'pages/pengguna.php',
+    'pages/pengaturan.php'
   ];
 
   for (const relPath of requiredFiles) {
@@ -88,11 +88,11 @@ test('SIMAS No Blocking window.alert in Core Operational Modules', () => {
 
 test('SIMAS Redundant Tambah / Aksi Button Removed Across All Pages & Beginner Guide Enabled', () => {
   const pagesDir = path.join(rootDir, 'pages');
-  const htmlFiles = fs.readdirSync(pagesDir).filter(f => f.endsWith('.html'));
-  for (const file of htmlFiles) {
-    const html = fs.readFileSync(path.join(pagesDir, file), 'utf8');
+  const pageFiles = fs.readdirSync(pagesDir).filter(f => f.endsWith('.php'));
+  for (const file of pageFiles) {
+    const page = fs.readFileSync(path.join(pagesDir, file), 'utf8');
     assert.equal(
-      html.includes('id="btn-tambah-aksi"'),
+      page.includes('id="btn-tambah-aksi"'),
       false,
       `pages/${file} should not contain redundant/non-functional #btn-tambah-aksi button`
     );
@@ -144,11 +144,36 @@ test('SIMAS Audit Fixes: No Crashed Handlers or Dead window.print in Active View
   const tiketJs = fs.readFileSync(path.join(rootDir, 'js/tiket.js'), 'utf8');
   assert.equal(tiketJs.includes('openActionDrawer('), false, 'js/tiket.js must not call undefined openActionDrawer()');
 
-  const asetHtml = fs.readFileSync(path.join(rootDir, 'pages/aset.html'), 'utf8');
-  assert.equal(asetHtml.includes('onclick="window.print()"'), false, 'pages/aset.html QR modal must not call dead window.print()');
+  const asetPage = fs.readFileSync(path.join(rootDir, 'pages/aset.php'), 'utf8');
+  assert.equal(asetPage.includes('onclick="window.print()"'), false, 'pages/aset.php QR modal must not call dead window.print()');
 
   const laporanJs = fs.readFileSync(path.join(rootDir, 'js/laporan.js'), 'utf8');
   assert.equal(laporanJs.includes('downloadOfficialReportHTML'), true, 'js/laporan.js must use downloadable HTML report instead of dead window.print()');
 });
+
+test('SIMAS Pages Execute PHP Session Bootstrap & Server Guards', () => {
+  const pagesDir = path.join(rootDir, 'pages');
+  const pageFiles = fs.readdirSync(pagesDir).filter(f => f.endsWith('.php'));
+
+  assert.equal(pageFiles.length >= 15, true, 'All SIMAS pages must keep the .php extension');
+
+  for (const file of pageFiles) {
+    const page = fs.readFileSync(path.join(pagesDir, file), 'utf8');
+    assert.equal(page.startsWith('<?php'), true, `pages/${file} must execute PHP instead of being static HTML`);
+    assert.equal(
+      page.includes("require __DIR__ . '/../partials/page-bootstrap.php';"),
+      true,
+      `pages/${file} must include the shared PHP session bootstrap`
+    );
+  }
+
+  const authJs = fs.readFileSync(path.join(rootDir, 'js/auth.js'), 'utf8');
+  assert.equal(authJs.includes("window.location.href = '/logout';"), true, 'Logout must destroy the PHP session via /logout');
+
+  const routesPhp = fs.readFileSync(path.join(rootDir, 'backend-php/routes.php'), 'utf8');
+  assert.equal(routesPhp.includes("'/api/auth/session'"), true, 'PHP API must expose the active session');
+  assert.equal(routesPhp.includes('simas_set_session_user($user)'), true, 'PHP login must create a server-side session');
+});
+
 
 

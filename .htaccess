@@ -2,10 +2,43 @@
     RewriteEngine On
     RewriteBase /
 
-    # Redirect root to pages/login.html
-    RewriteRule ^$ pages/login.html [L,R=302]
-
     # Route /api/* requests to PHP router
     RewriteRule ^api/(.*)$ backend-php/routes.php [QSA,L]
-</IfModule>
 
+    # Redirect root to login
+    RewriteRule ^$ /login [L,R=302]
+
+    # Logout server-side (hapus session PHP lalu kembali ke login)
+    RewriteRule ^logout$ backend-php/logout.php [L]
+
+    # Redirect direct legacy .html requests to clean URLs.
+    # THE_REQUEST only matches the original browser request, so internal
+    # rewrites to pages/*.php cannot trigger a redirect loop.
+    RewriteCond %{THE_REQUEST} \s/+(?:pages/)?index\.html[\s?] [NC]
+    RewriteRule ^(?:pages/)?index\.html$ /dashboard [L,R=301,QSA]
+
+    RewriteCond %{THE_REQUEST} \s/+(?:pages/)?([a-zA-Z0-9_-]+)\.html[\s?] [NC]
+    RewriteRule ^(?:pages/)?([a-zA-Z0-9_-]+)\.html$ /%1 [L,R=301,QSA]
+
+    # Redirect direct .php page files to clean URLs.
+    RewriteCond %{THE_REQUEST} \s/+(?:pages/)?index\.php[\s?] [NC]
+    RewriteRule ^(?:pages/)?index\.php$ /dashboard [L,R=301,QSA]
+
+    RewriteCond %{THE_REQUEST} \s/+(?:pages/)?([a-zA-Z0-9_-]+)\.php[\s?] [NC]
+    RewriteRule ^(?:pages/)?([a-zA-Z0-9_-]+)\.php$ /%1 [L,R=301,QSA]
+
+    # Redirect /index to dashboard
+    RewriteRule ^index$ /dashboard [L,R=301]
+
+    # Normalize trailing slashes
+    RewriteCond %{REQUEST_URI} ^/(.+)/$
+    RewriteRule ^(.+)/$ /$1 [L,R=301]
+
+    # Dashboard clean URL -> pages/index.php
+    RewriteRule ^dashboard$ pages/index.php [L]
+
+    # Clean page routes -> pages/<page>.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-zA-Z0-9_-]+)/?$ pages/$1.php [L]
+</IfModule>

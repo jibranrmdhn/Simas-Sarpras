@@ -12,6 +12,6 @@ if (strpos($uri, '/api/') !== false) {
 }
 
 // Redirect root access to login page
-header('Location: pages/login.html');
+header('Location: /login', true, 302);
 exit;
 

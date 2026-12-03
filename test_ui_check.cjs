@@ -1,6 +1,6 @@
 const fs = require('fs');
 
-const pages = fs.readdirSync('pages').filter(f => f.endsWith('.html'));
+const pages = fs.readdirSync('pages').filter(f => f.endsWith('.php'));
 
 pages.forEach(p => {
   const content = fs.readFileSync('pages/' + p, 'utf8');

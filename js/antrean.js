@@ -6,15 +6,15 @@
 // ===================== 1. DATA MASTER =====================
 
 const navMenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'index.html', active: false },
-  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset.html', active: false },
-  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung.html', active: false },
-  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman.html', active: false },
-  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean.html', active: true, badge: 4 },
-  { id: 'pemeliharaan', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket.html', active: false },
-  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi.html', active: false },
-  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock.html', active: false },
-  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan.html', active: false },
+  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'dashboard', active: false },
+  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset', active: false },
+  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung', active: false },
+  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman', active: false },
+  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean', active: true, badge: 4 },
+  { id: 'pemeliharaan', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket', active: false },
+  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi', active: false },
+  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock', active: false },
+  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan', active: false },
 ];
 
 const approvalQueueData = [

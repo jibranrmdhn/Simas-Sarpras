@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 export default function App() {
   useEffect(() => {
-    window.location.replace('/pages/login.html');
+    window.location.replace('/login');
   }, []);
 
   return (

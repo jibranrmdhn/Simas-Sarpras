@@ -4,19 +4,19 @@ const fs = require('fs');
 console.log('--- Testing User Fixes ---');
 
 // 1. Verify "Cetak Label QR" button removed from Daftar Inventaris Sarana & Aset header
-const asetHtml = fs.readFileSync('pages/aset.html', 'utf8');
-assert(!asetHtml.includes('id="btn-cetak-qr"'), 'btn-cetak-qr header button should be removed from aset.html');
-console.log('[PASS] Header button "Cetak Label QR" removed from pages/aset.html');
+const asetPage = fs.readFileSync('pages/aset.php', 'utf8');
+assert(!asetPage.includes('id="btn-cetak-qr"'), 'btn-cetak-qr header button should be removed from aset.php');
+console.log('[PASS] Header button "Cetak Label QR" removed from pages/aset.php');
 
-// 2. Verify Advanced Filter panel and button exists in pages/aset.html
-assert(asetHtml.includes('id="btn-filter-lanjut"'), 'btn-filter-lanjut must exist');
-assert(asetHtml.includes('id="advanced-filter-panel"'), 'advanced-filter-panel must exist');
-console.log('[PASS] Advanced Filter Panel exists in pages/aset.html');
+// 2. Verify Advanced Filter panel and button exists in pages/aset.php
+assert(asetPage.includes('id="btn-filter-lanjut"'), 'btn-filter-lanjut must exist');
+assert(asetPage.includes('id="advanced-filter-panel"'), 'advanced-filter-panel must exist');
+console.log('[PASS] Advanced Filter Panel exists in pages/aset.php');
 
 // 3. Verify Tambah/Aksi button removed from dashboard topbar
-const indexHtml = fs.readFileSync('pages/index.html', 'utf8');
-assert(!indexHtml.includes('id="btn-tambah-aksi"'), 'btn-tambah-aksi should be removed from pages/index.html navbar');
-console.log('[PASS] "Tambah / Aksi" button removed from pages/index.html');
+const indexPage = fs.readFileSync('pages/index.php', 'utf8');
+assert(!indexPage.includes('id="btn-tambah-aksi"'), 'btn-tambah-aksi should be removed from pages/index.php navbar');
+console.log('[PASS] "Tambah / Aksi" button removed from pages/index.php');
 
 // 4. Verify CSV formats across all files use BOM \\uFEFF and semicolon delimiter
 const csvFiles = ['aset.js', 'peminjaman.js', 'antrean.js', 'laporan.js', 'mutasi.js', 'stock.js'];

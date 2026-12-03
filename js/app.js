@@ -7,15 +7,15 @@
 
 // Data Menu Navigasi Sidebar
 const menuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', active: true, href: 'index.html' },
-  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', active: false, href: 'aset.html' },
-  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', active: false, href: 'gedung.html' },
-  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', active: false, href: 'peminjaman.html' },
-  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', active: false, badge: 4, href: 'antrean.html' },
-  { id: 'pemeliharaan', label: 'Pemeliharaan & Tiket', icon: 'wrench', active: false, href: 'tiket.html' },
-  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', active: false, href: 'mutasi.html' },
-  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', active: false, href: 'stock.html' },
-  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', active: false, href: 'laporan.html' }
+  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', active: true, href: 'dashboard' },
+  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', active: false, href: 'aset' },
+  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', active: false, href: 'gedung' },
+  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', active: false, href: 'peminjaman' },
+  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', active: false, badge: 4, href: 'antrean' },
+  { id: 'pemeliharaan', label: 'Pemeliharaan & Tiket', icon: 'wrench', active: false, href: 'tiket' },
+  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', active: false, href: 'mutasi' },
+  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', active: false, href: 'stock' },
+  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', active: false, href: 'laporan' }
 ];
 
 // Data 5 Kartu Statistik Utama
@@ -557,13 +557,13 @@ window.openDashboardLogDetail = function(idx) {
   const existing = document.getElementById('dashboard-log-detail-modal');
   if (existing) existing.remove();
 
-  let targetPage = 'laporan.html';
+  let targetPage = 'laporan';
   if (row.jenisTransaksi.toLowerCase().includes('pinjam') || row.jenisTransaksi.toLowerCase().includes('reservasi') || row.jenisTransaksi.toLowerCase().includes('kembali') || row.jenisTransaksi.toLowerCase().includes('persetujuan')) {
-    targetPage = 'peminjaman.html';
+    targetPage = 'peminjaman';
   } else if (row.jenisTransaksi.toLowerCase().includes('tiket') || row.jenisTransaksi.toLowerCase().includes('rusak') || row.jenisTransaksi.toLowerCase().includes('servis')) {
-    targetPage = 'tiket.html';
+    targetPage = 'tiket';
   } else if (row.jenisTransaksi.toLowerCase().includes('aset') || row.jenisTransaksi.toLowerCase().includes('mutasi')) {
-    targetPage = 'aset.html';
+    targetPage = 'aset';
   }
 
   const modal = document.createElement('div');
@@ -638,7 +638,7 @@ function toggleSidebar() {
 
 // Handler Buka Pusat Laporan (pengganti window.print yang diblokir di iframe)
 function handlePrintReport() {
-  window.location.href = 'laporan.html';
+  window.location.href = 'laporan';
 }
 
 // Inisialisasi Chart.js: Tren Peminjaman & Reservasi
@@ -982,7 +982,7 @@ async function loadDashboardStatsFromBackend() {
 }
 
 /**
- * Menyesuaikan tampilan Dashboard (index.html) secara spesifik untuk setiap Role:
+ * Menyesuaikan tampilan Dashboard secara spesifik untuk setiap Role:
  * - Admin: Kontrol Sistem Penuh & Valuasi Master Aset
  * - Petugas: Operasional Fisik, Sirkulasi Pinjaman & Tiket Servis (Tanpa Valuasi Keuangan & Tanpa Approval)
  * - Pimpinan: Monitoring Eksekutif & Otorisasi Persetujuan (Read-Only Master Data)
@@ -1118,8 +1118,8 @@ async function applyRoleSpecificDashboard() {
           <p class="text-xs text-[#1d4ed8] font-medium mt-1">Wewenang Penuh: Tambah/Edit/Hapus Aset, ACC Pendaftaran Akun, Setujui Pinjaman, Kelola Tiket Kanban, &amp; Rekap Cetak Laporan.</p>
         </div>
         <div class="flex items-center gap-3">
-          <a href="aset.html" class="px-5 py-2.5 rounded-xl bg-[#1246b5] hover:bg-blue-800 text-white text-xs font-extrabold transition shadow-xs">+ Tambah Aset Baru</a>
-          <a href="laporan.html" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold transition">Buka Pusat Laporan</a>
+          <a href="aset" class="px-5 py-2.5 rounded-xl bg-[#1246b5] hover:bg-blue-800 text-white text-xs font-extrabold transition shadow-xs">+ Tambah Aset Baru</a>
+          <a href="laporan" class="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-extrabold transition">Buka Pusat Laporan</a>
         </div>
       </div>
 
@@ -1272,7 +1272,7 @@ async function applyRoleSpecificDashboard() {
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 space-y-3.5 shadow-2xs">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-extrabold text-slate-900">Permohonan Peminjaman Menunggu Approval Admin</h3>
-            <a href="peminjaman.html" class="text-[11px] font-bold text-[#1246b5] hover:underline">Kelola Semua &rarr;</a>
+            <a href="peminjaman" class="text-[11px] font-bold text-[#1246b5] hover:underline">Kelola Semua &rarr;</a>
           </div>
           <div id="admin-live-approval-queue" class="space-y-3">
             <div class="p-4 rounded-xl bg-[#f8fafd] border border-slate-200/80 text-xs text-slate-500">Memuat antrean peminjaman dari database...</div>
@@ -1282,7 +1282,7 @@ async function applyRoleSpecificDashboard() {
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-5 space-y-3.5 shadow-2xs">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-extrabold text-slate-900">Kanban Pemeliharaan &amp; Audit Trail</h3>
-            <a href="tiket.html" class="text-[11px] font-bold text-[#1246b5] hover:underline">Buka Kanban &rarr;</a>
+            <a href="tiket" class="text-[11px] font-bold text-[#1246b5] hover:underline">Buka Kanban &rarr;</a>
           </div>
 
           <div id="admin-live-tickets" class="space-y-2.5">
@@ -1307,7 +1307,7 @@ async function applyRoleSpecificDashboard() {
           <h1 class="text-lg font-extrabold text-[#065f46]">Halo, ${user.nama || 'Petugas Sarpras'}! (Teknisi Sarpras)</h1>
           <p class="text-xs text-emerald-700 font-medium mt-1">Wewenang Petugas: Cek fisik aset, verifikasi barang kembali, update Kanban &amp; nota perbaikan. (Dilarang menghapus aset).</p>
         </div>
-        <a href="tiket.html" class="px-5 py-2.5 rounded-xl bg-[#0d7a5f] hover:bg-emerald-800 text-white text-xs font-extrabold transition shadow-xs">+ Catat Kerusakan Baru</a>
+        <a href="tiket" class="px-5 py-2.5 rounded-xl bg-[#0d7a5f] hover:bg-emerald-800 text-white text-xs font-extrabold transition shadow-xs">+ Catat Kerusakan Baru</a>
       </div>
 
       <!-- 4 KPI Cards -->
@@ -1440,7 +1440,7 @@ async function applyRoleSpecificDashboard() {
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 space-y-3.5 shadow-2xs">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-extrabold text-slate-900">Meja Verifikasi Pengembalian Sarana (Check-In Desk)</h3>
-            <a href="peminjaman.html" class="text-[11px] font-bold text-[#0d7a5f] hover:underline">Buka Sirkulasi &rarr;</a>
+            <a href="peminjaman" class="text-[11px] font-bold text-[#0d7a5f] hover:underline">Buka Sirkulasi &rarr;</a>
           </div>
           <div id="petugas-live-checkin-desk" class="space-y-3">
             <div class="p-4 rounded-xl bg-[#f8fafd] border border-slate-200/80 text-xs text-slate-500">Memuat antrean verifikasi pengembalian sarana...</div>
@@ -1450,7 +1450,7 @@ async function applyRoleSpecificDashboard() {
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-5 space-y-3.5 shadow-2xs">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-extrabold text-slate-900">Tiket Perbaikan Ditugaskan Ke Anda</h3>
-            <a href="tiket.html" class="text-[11px] font-bold text-[#1246b5] hover:underline">Papan Kanban &rarr;</a>
+            <a href="tiket" class="text-[11px] font-bold text-[#1246b5] hover:underline">Papan Kanban &rarr;</a>
           </div>
 
           <div id="petugas-live-tickets" class="space-y-2.5">
@@ -1477,7 +1477,7 @@ async function applyRoleSpecificDashboard() {
           <h1 class="text-lg font-extrabold text-[#4c1d95]">Selamat Pagi, ${user.nama || 'Pimpinan Institusi'} (Pimpinan Institusi)</h1>
           <p class="text-xs text-purple-700 font-medium mt-1">Otorisasi Eksekutif: Memantau nilai &amp; okupansi sarpras, menyetujui peminjaman strategis, &amp; mengesahkan laporan audit.</p>
         </div>
-        <a href="laporan.html" class="px-5 py-2.5 rounded-xl bg-[#6d28d9] hover:bg-purple-800 text-white text-xs font-extrabold transition shadow-xs">Pengesahan Dokumen (2)</a>
+        <a href="laporan" class="px-5 py-2.5 rounded-xl bg-[#6d28d9] hover:bg-purple-800 text-white text-xs font-extrabold transition shadow-xs">Pengesahan Dokumen (2)</a>
       </div>
 
       <!-- 4 KPI Cards -->
@@ -1615,7 +1615,7 @@ async function applyRoleSpecificDashboard() {
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 space-y-3.5 shadow-2xs">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-extrabold text-slate-900">Otorisasi Peminjaman Fasilitas Strategis Kampus</h3>
-            <a href="peminjaman.html" class="text-[11px] font-bold text-[#6d28d9] hover:underline">Lihat Semua &rarr;</a>
+            <a href="peminjaman" class="text-[11px] font-bold text-[#6d28d9] hover:underline">Lihat Semua &rarr;</a>
           </div>
           <div id="pimpinan-live-approval-queue" class="space-y-3">
             <div class="p-4 rounded-xl bg-[#f8fafd] border border-slate-200/80 text-xs text-slate-500">Memuat antrean otorisasi peminjaman...</div>
@@ -1661,11 +1661,11 @@ async function applyRoleSpecificDashboard() {
           <p class="text-xs text-[#1d4ed8] font-medium mt-1">Layanan Mandiri: Ajukan pinjaman sarana perkuliahan &amp; booking ruangan kosong tanpa birokrasi rumit.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <a href="tiket.html?lapor=1" class="px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-amber-800 text-xs font-extrabold transition shadow-2xs inline-flex items-center gap-1.5">
+          <a href="tiket?lapor=1" class="px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 border border-amber-300 text-amber-800 text-xs font-extrabold transition shadow-2xs inline-flex items-center gap-1.5">
             <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
             <span>Lapor Kerusakan</span>
           </a>
-          <a href="peminjaman.html" class="px-5 py-2.5 rounded-xl bg-[#1246b5] hover:bg-blue-800 text-white text-xs font-extrabold transition shadow-xs">+ Ajukan Peminjaman Baru</a>
+          <a href="peminjaman" class="px-5 py-2.5 rounded-xl bg-[#1246b5] hover:bg-blue-800 text-white text-xs font-extrabold transition shadow-xs">+ Ajukan Peminjaman Baru</a>
         </div>
       </div>
 
@@ -1774,7 +1774,7 @@ async function applyRoleSpecificDashboard() {
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 space-y-3.5 shadow-2xs">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-extrabold text-slate-900">Sarana yang Sedang Saya Pinjam Saat Ini</h3>
-            <a href="peminjaman.html" class="text-[11px] font-bold text-[#1246b5] hover:underline">Kelola di Peminjaman Saya &rarr;</a>
+            <a href="peminjaman" class="text-[11px] font-bold text-[#1246b5] hover:underline">Kelola di Peminjaman Saya &rarr;</a>
           </div>
 
           <div id="peminjam-active-loans-list" class="space-y-3">
@@ -1808,7 +1808,7 @@ async function applyRoleSpecificDashboard() {
                 <div class="text-[11px] text-slate-500 mt-0.5">${item.sub}</div>
                 <div class="text-[10px] font-bold text-emerald-700 mt-0.5">${item.st}</div>
               </div>
-              <a href="peminjaman.html?kode=${encodeURIComponent(item.code)}&nama=${encodeURIComponent(item.name)}&lokasi=${encodeURIComponent(item.lokasi)}" class="px-4 py-2 rounded-xl bg-[#1246b5] hover:bg-blue-800 text-white text-xs font-extrabold shrink-0 transition">+ Pinjam</a>
+              <a href="peminjaman?kode=${encodeURIComponent(item.code)}&nama=${encodeURIComponent(item.name)}&lokasi=${encodeURIComponent(item.lokasi)}" class="px-4 py-2 rounded-xl bg-[#1246b5] hover:bg-blue-800 text-white text-xs font-extrabold shrink-0 transition">+ Pinjam</a>
             </div>
           `).join('')}
         </div>
@@ -1914,7 +1914,7 @@ async function loadAdminDashboardLiveData() {
       ticketsContainer.innerHTML = showT.length === 0
         ? `<div class="p-3.5 rounded-xl bg-[#f8fafd] border border-slate-200/80 text-xs text-slate-500">Belum ada tiket perbaikan tercatat.</div>`
         : showT.map(t => `
-          <a href="tiket.html" class="block p-3.5 rounded-xl bg-[#f8fafd] border border-slate-200/80 hover:border-blue-300 transition">
+          <a href="tiket" class="block p-3.5 rounded-xl bg-[#f8fafd] border border-slate-200/80 hover:border-blue-300 transition">
             <div class="flex items-center justify-between text-[11px] font-extrabold">
               <span class="text-[#1246b5]">${escapeTrackingHtml(t.kode || 'TKT')}</span>
               <span class="text-amber-700 uppercase">${escapeTrackingHtml(t.status || 'baru')}</span>
@@ -2024,7 +2024,7 @@ async function loadPetugasDashboardLiveData() {
             </div>
             <div class="text-right shrink-0">
               <div class="text-[10px] font-extrabold text-slate-700 uppercase mb-1">${escapeTrackingHtml(t.status || 'baru')}</div>
-              <a href="tiket.html" class="inline-block px-3.5 py-1.5 rounded-lg bg-[#1246b5] text-white text-[11px] font-bold">Update</a>
+              <a href="tiket" class="inline-block px-3.5 py-1.5 rounded-lg bg-[#1246b5] text-white text-[11px] font-bold">Update</a>
             </div>
           </div>
         `).join('');
@@ -2148,7 +2148,7 @@ async function loadAdminPendingRegistrations() {
               <p class="text-[11px] text-amber-800 font-medium mt-0.5">Hanya Admin Sarpras yang berwenang menyetujui atau menolak aktivasi akun pengguna baru.</p>
             </div>
           </div>
-          <a href="pengguna.html" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-900 text-xs font-extrabold transition shrink-0">
+          <a href="pengguna" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100/70 border border-amber-300 text-amber-900 text-xs font-extrabold transition shrink-0">
             Kelola Semua (${pendingList.length}) &rarr;
           </a>
         </div>
@@ -2175,7 +2175,7 @@ async function loadAdminPendingRegistrations() {
                   <button type="button" onclick="handleDashboardApproveUser(${u.id}, '${safeNama}')" class="flex-1 py-1.5 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold transition cursor-pointer">
                     ACC &amp; Aktifkan
                   </button>
-                  <a href="pengguna.html" class="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+                  <a href="pengguna" class="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
                     Detail
                   </a>
                 </div>
@@ -2401,12 +2401,12 @@ function renderPeminjamLiveTrackingCard() {
       <div class="my-6 p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center space-y-2.5">
         <p class="text-xs font-semibold text-slate-600">Pengajuan yang sudah selesai otomatis dipindahkan ke Riwayat. Ajukan pinjaman baru untuk memantau progresnya di sini.</p>
         <div class="flex items-center justify-center gap-2">
-          <a href="peminjaman.html" class="inline-block px-4 py-2 rounded-lg bg-[#1246b5] hover:bg-blue-800 text-white text-xs font-bold transition">+ Ajukan Peminjaman</a>
+          <a href="peminjaman" class="inline-block px-4 py-2 rounded-lg bg-[#1246b5] hover:bg-blue-800 text-white text-xs font-bold transition">+ Ajukan Peminjaman</a>
         </div>
       </div>
       <div class="flex items-center justify-between text-[11px]">
         <span class="text-slate-500">Riwayat peminjaman selesai tersimpan rapi.</span>
-        <a href="peminjaman.html" class="font-bold text-[#1246b5] hover:underline">Lihat Riwayat &rarr;</a>
+        <a href="peminjaman" class="font-bold text-[#1246b5] hover:underline">Lihat Riwayat &rarr;</a>
       </div>
     `;
     return;
@@ -2476,7 +2476,7 @@ function renderPeminjamLiveTrackingCard() {
       </div>
       <div class="flex items-center justify-between text-[11px]">
         <span class="text-slate-500">Hanya menampilkan pengajuan yang masih aktif / diproses.</span>
-        <a href="peminjaman.html" class="font-bold text-[#1246b5] hover:underline shrink-0 ml-2">Riwayat &rarr;</a>
+        <a href="peminjaman" class="font-bold text-[#1246b5] hover:underline shrink-0 ml-2">Riwayat &rarr;</a>
       </div>
     </div>
   `;
@@ -2567,8 +2567,8 @@ function renderPeminjamActiveLoansList(activeLoans, verifyLoans) {
       <div class="p-5 rounded-xl bg-[#f8fafd] border border-dashed border-slate-200 text-center space-y-2.5">
         <p class="text-xs font-semibold text-slate-600">Saat ini Anda tidak sedang meminjam sarana atau ruangan apa pun.</p>
         <div class="flex items-center justify-center gap-2">
-          <a href="aset.html" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold">Lihat Katalog Aset</a>
-          <a href="peminjaman.html" class="px-3.5 py-1.5 rounded-lg bg-[#1246b5] hover:bg-blue-800 text-white text-[11px] font-bold">+ Ajukan Peminjaman</a>
+          <a href="aset" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold">Lihat Katalog Aset</a>
+          <a href="peminjaman" class="px-3.5 py-1.5 rounded-lg bg-[#1246b5] hover:bg-blue-800 text-white text-[11px] font-bold">+ Ajukan Peminjaman</a>
         </div>
       </div>
     `;
@@ -2595,7 +2595,7 @@ function renderPeminjamActiveLoansList(activeLoans, verifyLoans) {
           ` : `
             <button type="button" onclick="openDashboardReturnModal(${Number(l.id)}, '${escapeTrackingHtml(kode).replace(/'/g, "\\'")}', '${escapeTrackingHtml(l.asset_nama || 'Sarana Kampus').replace(/'/g, "\\'")}')" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer transition">Kembalikan Barang</button>
           `}
-          <a href="peminjaman.html" class="px-4 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold text-center">Detail di Peminjaman</a>
+          <a href="peminjaman" class="px-4 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold text-center">Detail di Peminjaman</a>
         </div>
       </div>
     `;

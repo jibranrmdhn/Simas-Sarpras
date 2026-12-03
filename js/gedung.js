@@ -6,15 +6,15 @@
 // ================= 1. DATA MASTER ================= //
 
 const navMenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'index.html', active: false },
-  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset.html', active: false },
-  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung.html', active: true },
-  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman.html', active: false },
-  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean.html', active: false, badge: 4 },
-  { id: 'tiket', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket.html', active: false },
-  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi.html', active: false },
-  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock.html', active: false },
-  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan.html', active: false },
+  { id: 'dashboard', label: 'Dashboard', icon: 'layout-panel-left', href: 'dashboard', active: false },
+  { id: 'aset', label: 'Manajemen Aset', icon: 'archive', href: 'aset', active: false },
+  { id: 'gedung', label: 'Gedung & Ruangan', icon: 'building-2', href: 'gedung', active: true },
+  { id: 'peminjaman', label: 'Peminjaman & Reservasi', icon: 'calendar-clock', href: 'peminjaman', active: false },
+  { id: 'antrean', label: 'Antrean Persetujuan', icon: 'check-square', href: 'antrean', active: false, badge: 4 },
+  { id: 'tiket', label: 'Pemeliharaan & Tiket', icon: 'wrench', href: 'tiket', active: false },
+  { id: 'mutasi', label: 'Mutasi Aset', icon: 'arrow-left-right', href: 'mutasi', active: false },
+  { id: 'stock', label: 'Stock Opname', icon: 'scan-barcode', href: 'stock', active: false },
+  { id: 'laporan', label: 'Laporan & Rangkuman', icon: 'file-text', href: 'laporan', active: false },
 ];
 
 const statCardsData = [
@@ -166,7 +166,7 @@ const roomCardsData = [
     alertNote: 'AC Daikin Inverter tidak dingin (Sedang diinspeksi)',
     image: '../assets/rapat_dekanat.jpg',
     leftAction: 'Cek Tiket Servis',
-    leftActionLink: 'tiket.html',
+    leftActionLink: 'tiket',
     leftActionClass: 'text-rose-600 font-bold hover:underline flex items-center gap-1',
     rightAction: 'Histori Perawatan',
     rightActionType: 'secondary'
@@ -614,7 +614,7 @@ function renderEmbeddedAssetsTable() {
         </span>
       </td>
       <td class="py-3 px-4 text-right">
-        <a href="aset.html" class="text-xs font-bold text-blue-700 hover:underline">
+        <a href="aset" class="text-xs font-bold text-blue-700 hover:underline">
           Detail
         </a>
       </td>
@@ -1308,7 +1308,7 @@ window.handlePdfRoomAction = function(code, name, type) {
   if (type === 'primary') {
     handleBooking(code, name);
   } else if (type === 'goto_loans') {
-    window.location.href = 'peminjaman.html';
+    window.location.href = 'peminjaman';
   } else {
     openPdfRoomScheduleModal(code);
   }
