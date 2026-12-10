@@ -37,7 +37,13 @@ function initSchema(PDO $pdo) {
             nama TEXT NOT NULL,
             nip TEXT,
             email TEXT,
+            unit TEXT DEFAULT '',
+            account_type TEXT DEFAULT '',
             role TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            rejection_reason TEXT DEFAULT '',
+            approved_by TEXT DEFAULT '',
+            approved_at DATETIME,
             avatar TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
@@ -245,6 +251,12 @@ function initSchema(PDO $pdo) {
 
     // --- Migrasi kolom unit aset & detail tiket (aman dijalankan berulang) ---
     $alterColumns = [
+        ['users', 'unit', "TEXT DEFAULT ''"],
+        ['users', 'account_type', "TEXT DEFAULT ''"],
+        ['users', 'status', "TEXT DEFAULT 'active'"],
+        ['users', 'rejection_reason', "TEXT DEFAULT ''"],
+        ['users', 'approved_by', "TEXT DEFAULT ''"],
+        ['users', 'approved_at', "DATETIME"],
         ['assets', 'jumlah', "INTEGER DEFAULT 1"],
         ['loans', 'unit_id', "INTEGER"],
         ['loans', 'unit_no', "INTEGER"],
