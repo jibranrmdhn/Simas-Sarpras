@@ -2,6 +2,9 @@
     RewriteEngine On
     RewriteBase /
 
+    # Jangan pernah layani database SQLite, file SQL, atau metadata Git secara langsung.
+    RewriteRule ^(?:data|\.git)(?:/|$) - [F,L,NC]
+
     # Route /api/* requests to PHP router
     RewriteRule ^api/(.*)$ backend-php/routes.php [QSA,L]
 

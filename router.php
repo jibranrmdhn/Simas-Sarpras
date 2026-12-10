@@ -25,6 +25,14 @@ if ($uri === '/') {
     exit;
 }
 
+// 1a. Jangan layani database SQLite, file SQL, atau metadata Git secara langsung.
+if (preg_match('#^/(?:data|\.git)(?:/|$)#', $uri)) {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo '403 Forbidden';
+    exit;
+}
+
 // 1b. Logout: hapus session server lalu kembali ke login
 if ($uri === '/logout') {
     require __DIR__ . '/backend-php/logout.php';
