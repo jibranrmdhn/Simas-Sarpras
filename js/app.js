@@ -1208,22 +1208,25 @@ async function applyRoleSpecificDashboard() {
             </div>
           </div>
 
-          <div class="mt-6 pt-4 border-t border-slate-100 grid grid-cols-7 gap-3 items-end h-44 px-2">
+          <div class="mt-6 pt-4 border-t border-slate-100 grid grid-cols-7 gap-1.5 sm:gap-3 items-end h-44 px-2">
             ${[
-              { day: 'Sen 10', b: 65, g: 35 },
-              { day: 'Sel 11', b: 82, g: 45 },
-              { day: 'Rab 12', b: 74, g: 30 },
-              { day: 'Kam 13', b: 96, g: 58 },
-              { day: 'Jum 14', b: 88, g: 50 },
-              { day: 'Sab 15', b: 42, g: 18 },
-              { day: 'Min 16', b: 68, g: 32 }
+              { day: 'Sen', date: '10', b: 65, g: 35 },
+              { day: 'Sel', date: '11', b: 82, g: 45 },
+              { day: 'Rab', date: '12', b: 74, g: 30 },
+              { day: 'Kam', date: '13', b: 96, g: 58 },
+              { day: 'Jum', date: '14', b: 88, g: 50 },
+              { day: 'Sab', date: '15', b: 42, g: 18 },
+              { day: 'Min', date: '16', b: 68, g: 32 }
             ].map(d => `
               <div class="flex flex-col items-center gap-2 h-full justify-end">
-                <div class="flex items-end gap-1.5 w-full justify-center h-36">
-                  <div class="w-4 rounded-t-md bg-[#1246b5]" style="height:${d.b}%"></div>
-                  <div class="w-3.5 rounded-t-md bg-[#10b981]" style="height:${d.g}%"></div>
+                <div class="flex items-end gap-1 sm:gap-1.5 w-full justify-center h-36">
+                  <div class="w-3 sm:w-4 rounded-t-md bg-[#1246b5]" style="height:${d.b}%"></div>
+                  <div class="w-2.5 sm:w-3.5 rounded-t-md bg-[#10b981]" style="height:${d.g}%"></div>
                 </div>
-                <span class="text-[10px] font-semibold text-slate-500">${d.day}</span>
+                <span class="flex flex-col items-center leading-tight text-slate-500">
+                  <span class="text-[9px] font-semibold">${d.day}</span>
+                  <span class="text-[10px] font-extrabold text-slate-600">${d.date}</span>
+                </span>
               </div>
             `).join('')}
           </div>
@@ -1383,7 +1386,7 @@ async function applyRoleSpecificDashboard() {
               <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">91.6% Tepat Waktu</span>
             </div>
           </div>
-          <div class="mt-6 pt-4 border-t border-slate-100 grid grid-cols-7 gap-3 items-end h-44 px-2">
+          <div class="mt-6 pt-4 border-t border-slate-100 grid grid-cols-7 gap-1.5 sm:gap-3 items-end h-44 px-2">
             ${[
               { day: 'Sen', t: 62, s: 62 },
               { day: 'Sel', t: 75, s: 75 },
@@ -1394,11 +1397,11 @@ async function applyRoleSpecificDashboard() {
               { day: 'Min', t: 20, s: 20 }
             ].map(d => `
               <div class="flex flex-col items-center gap-2 h-full justify-end">
-                <div class="flex items-end gap-1.5 w-full justify-center h-36">
-                  <div class="w-4 rounded-t-md bg-slate-300" style="height:${d.t}%"></div>
-                  <div class="w-4 rounded-t-md bg-[#0d7a5f]" style="height:${d.s}%"></div>
+                <div class="flex items-end gap-1 sm:gap-1.5 w-full justify-center h-36">
+                  <div class="w-3 sm:w-4 rounded-t-md bg-slate-300" style="height:${d.t}%"></div>
+                  <div class="w-3 sm:w-4 rounded-t-md bg-[#0d7a5f]" style="height:${d.s}%"></div>
                 </div>
-                <span class="text-[10px] font-semibold text-slate-500">${d.day}</span>
+                <span class="text-[10px] font-semibold text-slate-500 whitespace-nowrap">${d.day}</span>
               </div>
             `).join('')}
           </div>
@@ -1740,12 +1743,12 @@ async function applyRoleSpecificDashboard() {
           </div>
           <div class="mt-6 pt-4 border-t border-slate-100 grid grid-cols-6 gap-4 items-end h-44 px-4">
             ${[
-              { m: 'Juni', h: 52, label: '3 Pinjam', active: false },
-              { m: 'Juli', h: 36, label: '2 Pinjam', active: false },
-              { m: 'Agustus', h: 72, label: '4 Pinjam', active: false },
-              { m: 'September', h: 52, label: '3 Pinjam', active: false },
-              { m: 'Oktober', h: 90, label: '5 Pinjam', active: false },
-              { m: 'November', h: 40, label: '2 Aktif', active: true }
+              { m: 'Juni', s: 'Jun', h: 52, label: '3 Pinjam', active: false },
+              { m: 'Juli', s: 'Jul', h: 36, label: '2 Pinjam', active: false },
+              { m: 'Agustus', s: 'Agu', h: 72, label: '4 Pinjam', active: false },
+              { m: 'September', s: 'Sep', h: 52, label: '3 Pinjam', active: false },
+              { m: 'Oktober', s: 'Okt', h: 90, label: '5 Pinjam', active: false },
+              { m: 'November', s: 'Nov', h: 40, label: '2 Aktif', active: true }
             ].map(d => `
               <div class="flex flex-col items-center gap-2 h-full justify-end">
                 <div class="flex items-end w-full justify-center h-36">
@@ -1753,7 +1756,7 @@ async function applyRoleSpecificDashboard() {
                     <span class="absolute -top-4 text-[10px] font-extrabold text-[#1246b5] whitespace-nowrap">${d.label}</span>
                   </div>
                 </div>
-                <span class="text-[10px] font-extrabold text-slate-700">${d.m}</span>
+                <span class="text-[10px] font-extrabold text-slate-700"><span class="hidden sm:inline">${d.m}</span><span class="sm:hidden">${d.s}</span></span>
               </div>
             `).join('')}
           </div>

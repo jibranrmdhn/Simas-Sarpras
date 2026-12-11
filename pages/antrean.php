@@ -59,6 +59,7 @@ require __DIR__ . '/../partials/page-bootstrap.php';
   </script>
 
   <link rel="stylesheet" href="../css/antrean.css">
+  <link rel="stylesheet" href="../css/responsive.css">
 </head>
 
 <body class="bg-[#f4f7fb] text-slate-800 antialiased min-h-screen">

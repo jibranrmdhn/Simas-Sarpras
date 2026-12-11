@@ -65,6 +65,7 @@ require __DIR__ . '/../partials/page-bootstrap.php';
       }
     }
   </style>
+  <link rel="stylesheet" href="../css/responsive.css">
 </head>
 <body class="bg-page text-slate-800 font-sans antialiased">
 
@@ -370,7 +371,7 @@ require __DIR__ . '/../partials/page-bootstrap.php';
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <a id="link-open-standalone-form" href="form" class="text-[11px] font-bold text-blue-700 hover:text-blue-900 hover:underline flex items-center gap-1 mr-1" title="Buka Formulir di Halaman Penuh">
+        <a id="link-open-standalone-form" href="form" class="hidden sm:flex text-[11px] font-bold text-blue-700 hover:text-blue-900 hover:underline items-center gap-1 mr-1" title="Buka Formulir di Halaman Penuh">
           <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
           <span>Buka di Halaman Penuh</span>
         </a>

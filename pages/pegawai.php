@@ -60,6 +60,7 @@ require __DIR__ . '/../partials/page-bootstrap.php';
       box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.03), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
     }
   </style>
+  <link rel="stylesheet" href="../css/responsive.css">
 </head>
 <body class="bg-[#f4f7fb] text-slate-800 antialiased min-h-screen flex flex-col md:flex-row">
 

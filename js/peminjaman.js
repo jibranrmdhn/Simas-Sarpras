@@ -2105,14 +2105,14 @@ function renderPdfPeminjamanView() {
       <!-- Top Header -->
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <h2 class="text-base font-bold text-slate-900">${isPeminjam ? 'Peminjaman Saya &amp; Riwayat Booking Ruangan' : 'Sirkulasi Peminjaman Sarana &amp; Prasarana'}</h2>
-        <div class="flex items-center gap-2.5">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           ${!isPeminjam ? `
-            <button type="button" onclick="exportLoansCSV()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            <button type="button" onclick="exportLoansCSV()" class="w-full sm:w-auto px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
               Unduh Rekap SPK (CSV)
             </button>
           ` : ''}
           ${canCreateLoan ? `
-            <button type="button" onclick="openModalAjukan()" class="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+            <button type="button" onclick="openModalAjukan()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
               ${isPeminjam ? '+ Buat Peminjaman Baru' : '+ Catat Peminjaman (Loket)'}
             </button>
           ` : ''}

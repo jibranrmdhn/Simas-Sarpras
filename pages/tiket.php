@@ -55,6 +55,7 @@ require __DIR__ . '/../partials/page-bootstrap.php';
   </script>
 
   <link rel="stylesheet" href="../css/tiket.css">
+  <link rel="stylesheet" href="../css/responsive.css">
 </head>
 <body class="bg-[#f3f6fb] text-slate-800 antialiased min-h-screen">
 

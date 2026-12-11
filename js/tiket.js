@@ -2144,12 +2144,12 @@ function renderPdfTiketView() {
           <h2 class="text-base font-bold text-slate-900">Papan Kerja Kanban Servis &amp; Pemeliharaan</h2>
           <p class="text-[11px] text-slate-500 mt-0.5">${canManage ? 'Menampung laporan kerusakan dari Peminjam (Dosen/Mahasiswa) maupun inspeksi Petugas. Klik kartu untuk kelola progres & biaya.' : 'Mode Monitoring Eksekutif: Klik kartu tiket untuk memeriksa progres & biaya perbaikan.'}</p>
         </div>
-        <div class="flex items-center gap-2.5">
-          <button type="button" onclick="exportTicketsCSV()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+          <button type="button" onclick="exportTicketsCSV()" class="w-full sm:w-auto px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
             Unduh Rekap Biaya (CSV)
           </button>
           ${canManage ? `
-            <button type="button" onclick="openModalBuatTiket()" class="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+            <button type="button" onclick="openModalBuatTiket()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
               + Buat Tiket Kerusakan
             </button>
           ` : ''}

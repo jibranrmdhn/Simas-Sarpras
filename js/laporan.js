@@ -731,11 +731,11 @@ function renderPdfLaporanView() {
       <!-- Top Header -->
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 class="text-base font-bold text-slate-900">Pusat Laporan &amp; Arsip BAST Sarana Prasarana</h2>
-        <div class="flex items-center gap-2.5">
-          <button type="button" onclick="exportReportCSV()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+          <button type="button" onclick="exportReportCSV()" class="w-full sm:w-auto px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
             Unduh Excel / CSV
           </button>
-          <button type="button" onclick="downloadOfficialReportHTML()" class="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+          <button type="button" onclick="downloadOfficialReportHTML()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
             Unduh Dokumen Resmi
           </button>
         </div>
@@ -743,20 +743,20 @@ function renderPdfLaporanView() {
 
       <!-- Filter Bar -->
       <div class="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div class="flex flex-wrap items-center gap-3 flex-1">
-          <select id="pdf-laporan-period" class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 min-w-[240px] focus:outline-none cursor-pointer">
+        <div class="flex flex-wrap items-center gap-3 flex-1 w-full lg:w-auto">
+          <select id="pdf-laporan-period" class="w-full sm:w-auto px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 sm:min-w-[240px] focus:outline-none cursor-pointer">
             <option value="Semua Periode Aktif" ${pdfLaporanPeriod === 'Semua Periode Aktif' ? 'selected' : ''}>Periode Laporan: Semua Periode Aktif</option>
             <option value="Bulan November 2026" ${pdfLaporanPeriod === 'Bulan November 2026' ? 'selected' : ''}>Periode Laporan: Bulan November 2026</option>
             <option value="Semester Ganjil 2026/2027" ${pdfLaporanPeriod === 'Semester Ganjil 2026/2027' ? 'selected' : ''}>Periode Laporan: Semester Ganjil 2026/2027</option>
           </select>
-          <select id="pdf-laporan-category" class="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 min-w-[280px] focus:outline-none cursor-pointer">
+          <select id="pdf-laporan-category" class="w-full sm:w-auto px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 sm:min-w-[280px] focus:outline-none cursor-pointer">
             <option value="Semua Kategori (Aset, Pinjam, Servis)" ${pdfLaporanCategory.includes('Semua') ? 'selected' : ''}>Kategori Laporan: Semua Kategori (Aset, Pinjam, Servis)</option>
             <option value="Valuasi Inventaris & Aset" ${pdfLaporanCategory.includes('Valuasi') ? 'selected' : ''}>Kategori Laporan: Valuasi Inventaris &amp; Aset</option>
             <option value="Sirkulasi Peminjaman & SPK" ${pdfLaporanCategory.includes('Sirkulasi') ? 'selected' : ''}>Kategori Laporan: Sirkulasi Peminjaman &amp; SPK</option>
             <option value="Pemeliharaan & Servis Sarpras" ${pdfLaporanCategory.includes('Pemeliharaan') ? 'selected' : ''}>Kategori Laporan: Pemeliharaan &amp; Servis Sarpras</option>
           </select>
         </div>
-        <button type="button" onclick="applyPdfLaporanFilter()" class="px-5 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold transition cursor-pointer">
+        <button type="button" onclick="applyPdfLaporanFilter()" class="w-full sm:w-auto px-5 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold transition cursor-pointer">
           Terapkan Filter
         </button>
       </div>

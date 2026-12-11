@@ -1,0 +1,237 @@
+/* ============================================================
+   SIMAS — Responsive Layer
+   Dimuat paling akhir di semua halaman supaya bisa menimpa
+   aturan halaman. Target utama: layar HP (<= 767px) tetap rapi
+   tanpa mengubah tampilan desktop.
+   ============================================================ */
+
+/* --- dasar: cegah teks membesar sendiri & halaman melebar --- */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* ============================================================
+   TABLET & KE BAWAH (<= 1023px)
+   ============================================================ */
+@media (max-width: 1023px) {
+  /* Topbar yang dirender navigation.js */
+  header {
+    height: 60px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    gap: 8px !important;
+  }
+
+  header h2 {
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: calc(100vw - 150px);
+  }
+
+  /* Pill profil: sisakan avatar saja */
+  #btn-header-profile {
+    padding: 4px !important;
+    gap: 0 !important;
+    border-radius: 999px !important;
+  }
+
+  #btn-header-profile > div:last-child {
+    display: none !important;
+  }
+
+  main {
+    padding: 14px !important;
+  }
+}
+
+/* ============================================================
+   HP (<= 767px)
+   ============================================================ */
+@media (max-width: 767px) {
+  /* 1. Penyebab utama halaman melebar: min-width px di toolbar,
+        grid, dan flex item. Tabel dikecualikan agar tetap bisa
+        di-scroll horizontal di dalam wrapper overflow-x-auto. */
+  *:not(table):not(thead):not(tbody):not(tr):not(th):not(td) {
+    min-width: 0 !important;
+  }
+
+  /* 2. Baris toolbar / filter otomatis turun baris, bukan melar */
+  main .flex:not(.overflow-x-auto):not(.overflow-y-auto) {
+    flex-wrap: wrap;
+  }
+
+  /* 3. Kolom pencarian selalu satu baris penuh */
+  main label.relative,
+  main .flex > div[class*="min-w-["] {
+    flex: 1 1 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Select & input di baris filter ikut penuh supaya mudah dipencet */
+  main .flex > select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  /* 4. Header tabel mini (bukan <table>) disembunyikan di HP */
+  main .grid-cols-12.uppercase {
+    display: none !important;
+  }
+
+  /* 5. Baris data yang dibuat dengan grid 12 kolom -> jadi kartu
+        bertumpuk, supaya tidak jadi kolom 21px yang tidak terbaca. */
+  main .grid-cols-12.items-center {
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    padding: 14px !important;
+  }
+
+  main .grid-cols-12.items-center > * {
+    width: 100% !important;
+    padding-right: 0 !important;
+  }
+
+  /* aksi terakhir rata kanan */
+  main .grid-cols-12.items-center > *:last-child {
+    width: auto !important;
+    align-self: flex-end;
+  }
+
+  /* 6. Grid 12 kolom untuk layout halaman tetap menumpuk */
+  main .grid-cols-12 > * {
+    grid-column: span 12 / span 12 !important;
+  }
+
+  /* 7. Judul halaman jangan terlalu besar di HP supaya tidak
+        memakan 3-4 baris. */
+  main h1 {
+    font-size: clamp(18px, 5.4vw, 23px) !important;
+    line-height: 1.3 !important;
+    letter-spacing: -0.02em;
+  }
+
+  /* Tombol aksi di baris judul halaman: full width & sejajar,
+     supaya tidak menggantung dengan lebar berbeda-beda. */
+  main div:has(> div > h1):has(> div:last-child > button) > div:last-child,
+  main div:has(> div > h1):has(> div:last-child > a) > div:last-child {
+    width: 100% !important;
+  }
+
+  main div:has(> div > h1):has(> div:last-child > button) > div:last-child > *,
+  main div:has(> div > h1):has(> div:last-child > a) > div:last-child > * {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* 8. Grid statistik 4 kolom -> 2 kolom biar tidak terlalu panjang */
+  main .grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  /* 9. Tabel: lebih rapat, tetap bisa digeser */
+  main .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  main .overflow-x-auto::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  main .overflow-x-auto::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+  }
+
+  /* Tabel yang belum punya wrapper scroll diberi scroll otomatis */
+  main div:has(> table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  main table {
+    font-size: 11px;
+    min-width: 660px;
+  }
+
+  main table th,
+  main table td {
+    padding: 8px 10px !important;
+  }
+
+  /* 10. Tab bar panjang boleh digeser, jangan memaksa halaman lebar */
+  main .overflow-x-auto > .flex,
+  main [id^="tab-"] {
+    flex-shrink: 0;
+  }
+
+  /* 11. Kartu & panel: padding lebih tipis */
+  main > section,
+  main > div > section {
+    border-radius: 14px;
+  }
+
+  main .p-6 {
+    padding: 16px !important;
+  }
+
+  /* 12. Modal: jangan lebih tinggi dari layar, isi bisa di-scroll */
+  .fixed.inset-0 > div {
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+
+  /* 13. Tombol aksi utama full width biar mudah dipencet */
+  main .btn-primary-mobile,
+  main .mobile-full {
+    width: 100% !important;
+  }
+
+  /* 14. Ruang bawah supaya konten terakhir tidak menempel */
+  main {
+    padding-bottom: 28px !important;
+  }
+}
+
+/* ============================================================
+   HP KECIL (<= 400px)
+   ============================================================ */
+@media (max-width: 400px) {
+  header h2 {
+    font-size: 13px !important;
+    max-width: calc(100vw - 132px);
+  }
+
+  main {
+    padding: 10px !important;
+  }
+
+  main table {
+    font-size: 10.5px;
+  }
+
+  main table th,
+  main table td {
+    padding: 7px 8px !important;
+  }
+}

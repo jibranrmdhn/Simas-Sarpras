@@ -1580,10 +1580,10 @@ function renderPdfAssetView(preserveFocus = false) {
       <h2 class="text-base font-bold text-slate-900 mb-3">${isPeminjam ? 'Katalog Aset & Peralatan Tersedia' : `Katalog Inventaris Sarana (${allRows.length} Aset Tercatat)`}</h2>
 
       <!-- Category Pills -->
-      <div class="flex flex-wrap items-center gap-2 mb-3">
+      <div class="flex items-center gap-2 mb-3 overflow-x-auto pb-1">
         ${categories.map(c => {
           const active = pdfActiveCategory === c.key;
-          return `<button type="button" onclick="setPdfAssetCategory('${c.key}')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+          return `<button type="button" onclick="setPdfAssetCategory('${c.key}')" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
             active
               ? 'bg-[#1D4ED8] text-white shadow-sm'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 border border-slate-200/80'
@@ -1593,18 +1593,18 @@ function renderPdfAssetView(preserveFocus = false) {
 
       <!-- Filter Bar -->
       <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-        <div class="flex flex-wrap items-center gap-2.5 flex-1">
-          <div class="relative min-w-[240px] max-w-xs flex-1">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 w-full lg:w-auto">
+          <div class="relative w-full sm:w-auto min-w-0 sm:min-w-[240px] max-w-xs flex-1">
             <input id="pdf-asset-search-input" type="text" value="${pdfSearchQuery.replace(/"/g, '&quot;')}" oninput="onPdfAssetSearch(this.value)" placeholder="Filter nama atau kode aset..." class="w-full px-3.5 py-2 rounded-lg border border-slate-200 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 bg-white" />
           </div>
-          <select onchange="onPdfAssetStatusChange(this.value)" class="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
+          <select onchange="onPdfAssetStatusChange(this.value)" class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
             <option value="Semua" ${pdfStatusFilter === 'Semua' ? 'selected' : ''}>Status: Semua Kondisi ▾</option>
             <option value="Kondisi Baik" ${pdfStatusFilter === 'Kondisi Baik' ? 'selected' : ''}>Kondisi Baik</option>
             <option value="Sedang Dipinjam" ${pdfStatusFilter === 'Sedang Dipinjam' ? 'selected' : ''}>Sedang Dipinjam</option>
             <option value="Dalam Perbaikan" ${pdfStatusFilter === 'Dalam Perbaikan' ? 'selected' : ''}>Dalam Perbaikan</option>
             <option value="Rusak Berat" ${pdfStatusFilter === 'Rusak Berat' ? 'selected' : ''}>Rusak Berat</option>
           </select>
-          <select onchange="onPdfAssetGedungChange(this.value)" class="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
+          <select onchange="onPdfAssetGedungChange(this.value)" class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-700 focus:outline-none cursor-pointer">
             <option value="Semua" ${pdfGedungFilter === 'Semua' ? 'selected' : ''}>Gedung: Semua Lokasi ▾</option>
             <option value="Gedung TI" ${pdfGedungFilter === 'Gedung TI' ? 'selected' : ''}>Gedung TI</option>
             <option value="Gedung Utama" ${pdfGedungFilter === 'Gedung Utama' ? 'selected' : ''}>Gedung Utama</option>
@@ -1613,7 +1613,7 @@ function renderPdfAssetView(preserveFocus = false) {
           </select>
         </div>
         ${canCreate ? `
-          <button type="button" onclick="openAddModal()" class="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+          <button type="button" onclick="openAddModal()" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
             + Tambah Aset Baru
           </button>
         ` : ''}

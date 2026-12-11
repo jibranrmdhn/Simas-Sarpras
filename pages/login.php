@@ -135,6 +135,7 @@ require __DIR__ . '/../partials/page-bootstrap.php';
       color: #93c5fd;
     }
   </style>
+  <link rel="stylesheet" href="../css/responsive.css">
 </head>
 
 <body class="bg-white text-slate-800 antialiased min-h-screen flex">

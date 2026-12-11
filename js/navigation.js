@@ -1011,6 +1011,30 @@ function updateHeaderAndSidebarUserProfiles(user) {
     'pengaturan': {
       title: 'Pengaturan Sistem & Tampilan SIMAS',
       sub: 'Konfigurasi Institusi, Kebijakan Peminjaman, Mode Gelap & Database SQLite'
+    },
+    'mutasi': {
+      title: 'Mutasi & Perpindahan Aset',
+      sub: 'Riwayat Perpindahan Lokasi, Penanggung Jawab & Berita Acara Serah Terima'
+    },
+    'kategori': {
+      title: 'Kategori & Klasifikasi Aset',
+      sub: 'Pengelompokan Inventaris, Kode Klasifikasi & Standar Penyusutan'
+    },
+    'stock': {
+      title: 'Stock Opname & Sensus Inventaris',
+      sub: 'Audit Fisik, Rekonsiliasi Selisih & Berita Acara Pemeriksaan'
+    },
+    'pegawai': {
+      title: 'Data Pegawai & Penanggung Jawab',
+      sub: 'Direktori Staf Sarpras, NIP, Unit Kerja & Hak Akses'
+    },
+    'antrean': {
+      title: 'Antrean Persetujuan & Otorisasi Sarpras',
+      sub: 'Verifikasi Peminjaman, Mutasi Aset & Usulan Penghapusan'
+    },
+    'form': {
+      title: 'Formulir & Input Data Sarpras',
+      sub: 'Pencatatan Aset, Peminjaman & Dokumen Serah Terima'
     }
   };
 

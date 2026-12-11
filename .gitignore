@@ -10,6 +10,9 @@ coverage/
 # Artefak sementara AI Studio / editor
 .aistudio/
 
+# Hasil generate builder FigCraft (regenerate dengan --dry-run)
+scratch_*.json
+
 # Database lokal (dibuat otomatis oleh backend saat dijalankan)
 data/*.db
 data/*.db-wal
